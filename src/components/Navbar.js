@@ -46,7 +46,10 @@ function Navbar() {
                     About
                 </Link>
                 <Link to="/contact" className="hover:underline">
-                    Contact
+                    Contact Us
+                </Link>
+                <Link to="/privacy" className="hover:underline">
+                    Privacy & Security
                 </Link>
                 
             </nav>
