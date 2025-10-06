@@ -5,7 +5,7 @@ import Navbar from "./components/Navbar";
 // If you have a Sidebar component, uncomment the next line and the <Sidebar /> usage below
 // import Sidebar from "./components/Sidebar";
 import Footer from "./components/Footer";
-import Layout from "./components/layout";
+import layout from "./components/layout";
 // Protected Route
 import ProtectedRoute from "./components/ProtectedRoute";
 
