@@ -81,7 +81,7 @@ function ContactUs() {
                                     <input
                                         type="text"
                                         id="name"
-                                        name="from_name"
+                                        name="form_name"
                                         required
                                         className="w-full border border-gray-300 rounded-md p-3 text-base outline-none focus:border-[#0A524C] focus:ring-2 focus:ring-[#0A524C] transition"
                                     />
@@ -104,6 +104,7 @@ function ContactUs() {
                                         type="tel"
                                         id="phone"
                                         name="from_phone"
+                                        value={'xxxxxx'}
                                         className="w-full border border-gray-300 rounded-md p-3 text-base outline-none focus:border-[#0A524C] focus:ring-2 focus:ring-[#0A524C] transition"
                                     />
                                 </div>
