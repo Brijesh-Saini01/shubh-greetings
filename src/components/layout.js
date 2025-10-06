@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import Footer from "./Footer";
-import { FaBars, FaHome, FaCalendarAlt, FaInfoCircle, FaEnvelope, FaTimes } from "react-icons/fa";
+import { FaBars, FaHome, FaCalendarAlt, FaInfoCircle, FaEnvelope, FaTimes, FaLock } from "react-icons/fa";
 
 export default function Layout() {
     const [open, setOpen] = useState(false); // mobile drawer state
@@ -80,7 +80,17 @@ export default function Layout() {
                         <span className="text-base">Contact</span>
                     </Link>
 
+                    <Link
+                        to="/privacy"
+                        onClick={() => setOpen(false)}
+                        className="flex items-center gap-3 rounded px-3 py-2 transition-all duration-300 ease-in-out hover:bg-white/10"
+                    >
+                        <FaLock className="text-lg" />
+                        <span className="text-base">Privacy & Security</span>
+                    </Link>
                     <hr className="border-2 border-white/30 my-6" />
+
+                    
                 </nav>
             </aside>
 

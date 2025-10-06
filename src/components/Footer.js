@@ -19,13 +19,13 @@ function Footer() {
                     <ul className="space-y-1 text-sm text-gray-200 m-0 p-0">
                         <li><a href="/" className="hover:text-yellow-400 transition-colors">Home</a></li>
                         <li><a href="/events" className="hover:text-yellow-400 transition-colors">Events</a></li>
-                        <li><a href="/help" className="hover:text-yellow-400 transition-colors">Help</a></li>
+                        <li><a href="/contact" className="hover:text-yellow-400 transition-colors">Help</a></li>
                         <li><a href="/privacy" className="hover:text-yellow-400 transition-colors">Privacy & Security</a></li>
                     </ul>
                 </div>
                 <div>
                     <h3 className="text-xl font-semibold mb-2 text-yellow-400">Contact</h3>
-                    <p className="text-sm text-gray-300">📧 support@shubhgreetings.com</p>
+                    <p className="text-sm text-gray-300">📧 greetingsshubh@gmail.com</p>
                     <p className="text-sm text-gray-300">📞 +91 9782478189</p>
                 </div>
             </div>
