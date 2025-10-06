@@ -27,15 +27,14 @@ function Navbar() {
 
     return (
         <aside
-            className="flex-shrink-0 p-4 text-white fixed left-0 top-0 z-10"
+            className="hidden md:block fixed left-0 top-0 z-50 flex-shrink-0 p-4 text-white overflow-y-auto"
             style={{
                 width: "220px",
-                background: "#5F9EA0",
                 height: sidebarHeight,
-                overflowY: "auto",
             }}
         >
             <h2 className="text-xl font-bold mb-6">Shubh Greetings</h2>
+            
             <nav className="flex flex-col space-y-3">
                 <Link to="/" className="hover:underline">
                     Home
@@ -49,6 +48,7 @@ function Navbar() {
                 <Link to="/contact" className="hover:underline">
                     Contact
                 </Link>
+                
             </nav>
         </aside>
     );
