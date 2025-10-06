@@ -12,7 +12,7 @@ const SecurityPrivacy = () => {
         <div className="mb-8">
           <div className="w-full flex justify-center mt-0">
             <h2 className="text-3xl font-semibold text-indigo-600">
-            <Link to="/">ShubhGreetings</Link>
+            <Link to="/" >ShubhGreetings</Link>
            </h2>
 
         </div>
@@ -107,9 +107,8 @@ const SecurityPrivacy = () => {
                   <p className="text-gray-600">Questions about security or privacy?{" "}
                     <Link to="/contact" className="text-indigo-600 underline">
                         Contact us
-                    </Link>
-                </p>
-
+                    </Link> at
+                  </p>
         </section>
       </main>
     </div>
