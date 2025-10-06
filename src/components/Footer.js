@@ -25,13 +25,8 @@ function Footer() {
                 </div>
                 <div>
                     <h3 className="text-xl font-semibold mb-2 text-yellow-400">Contact</h3>
-<<<<<<< HEAD
-                    <p className="text-sm text-gray-200 m-0">📧 support@shubhgreetings.com</p>
-                    <p className="text-sm text-gray-200 m-0">📞 +91 9876543210</p>
-=======
                     <p className="text-sm text-gray-300">📧 support@shubhgreetings.com</p>
                     <p className="text-sm text-gray-300">📞 +91 9782478189</p>
->>>>>>> 5931e5f366e819ecd25cc319dcc1151ad8040f0f
                 </div>
             </div>
 

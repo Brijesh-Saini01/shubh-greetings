@@ -1,7 +1,7 @@
 import React from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Layout from "./components/layout";  // Correct filename casing
-import Footer from "./components/Footer";
+// import Footer from "./components/Footer";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 // pages
