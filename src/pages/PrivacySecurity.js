@@ -11,12 +11,22 @@ const SecurityPrivacy = () => {
         {/* Top section with site name and title */}
         <div className="mb-8">
           <div className="w-full flex justify-center mt-0">
-            <h1 className="text-3xl font-bold text-[#0A524C] underline decoration-[#0A524C] underline-offset-4">
-              <Link to="/">ShubhGreetings</Link>
+            <h1
+              className="text-5xl font-bold text-center py-4 my-4  decoration-[#0A524C] underline-offset-4"
+              style={{
+                fontFamily: "'Great Vibes', cursive",
+                color: "#0A524C",
+                textShadow: "2px 2px 4px rgba(0,0,0,0.2)",
+              }}
+            >
+              <Link to="/" style={{ color: "#0A524C", textDecoration: "none" }}>
+                ShubhGreetings
+              </Link>
             </h1>
+
           </div>
 
-          <hr className="border-2 border-white/30 my-6" />
+          <hr className="border-2 border-white/30 my-2" />
 
           <h2 className="mt-2 text-3xl font-extrabold leading-tight">Security & Privacy</h2>
           <p className="mt-3 text-gray-600">Our commitment to protecting your data and privacy.</p>

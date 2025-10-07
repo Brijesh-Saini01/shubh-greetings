@@ -24,14 +24,8 @@ function App() {
             <Route path="contact" element={<ContactUs />} />
             <Route path="privacy" element={<PrivacySecurity />} />
             <Route path="events" element={<Events />} />
-            <Route
-              path="wishing"
-              element={
-                <ProtectedRoute>
-                  <Wishing />
-                </ProtectedRoute>
-              }
-            />
+            <Route path="wishing" element={<Wishing />} />
+            
           </Route>
         </Routes>       
       </div>

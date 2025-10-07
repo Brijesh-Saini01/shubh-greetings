@@ -33,7 +33,7 @@ function Navbar() {
                 height: sidebarHeight,
             }}
         >
-            <h2 className="text-xl font-bold mb-6">Shubh Greetings</h2>
+            <h2 className="text-xl font-bold mb-6">Shubh1 Greetings</h2>
             
             <nav className="flex flex-col space-y-3">
                 <Link to="/" className="hover:underline">
@@ -44,6 +44,9 @@ function Navbar() {
                 </Link>
                 <Link to="/about" className="hover:underline">
                     About
+                </Link>
+                <Link to="/wishing" className="hover:underline">
+                    Wishing
                 </Link>
                 <Link to="/contact" className="hover:underline">
                     Contact Us

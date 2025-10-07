@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import Footer from "./Footer";
-import { FaBars, FaHome, FaCalendarAlt, FaInfoCircle, FaEnvelope, FaTimes, FaLock } from "react-icons/fa";
+import { FaBars, FaHome, FaCalendarAlt, FaInfoCircle, FaEnvelope, FaTimes, FaLock, FaGift} from "react-icons/fa";
 
 export default function Layout() {
     const [open, setOpen] = useState(false); // mobile drawer state
@@ -36,9 +36,17 @@ export default function Layout() {
                 </div>
 
                 {/* Title */}
-                <div className="text-2xl font-bold mb-8 sticky top-0 bg-[#0A524C] z-10 text-center">
+                <div
+                    className="text-4xl font-bold mb-8 sticky top-0 bg-[#0A524C] z-10 text-center py-2"
+                    style={{
+                        fontFamily: "'Great Vibes', cursive",
+                        color: "white",
+                        textShadow: "2px 2px 4px rgba(0,0,0,0.3)",
+                    }}
+                >
                     Shubh Greetings
                 </div>
+
 
                 <hr className="border-2 border-white/30 my-6" />
 
@@ -54,6 +62,15 @@ export default function Layout() {
                     </Link>
 
                     <Link
+                        to="/wishing"
+                        onClick={() => setOpen(false)}
+                        className="flex items-center gap-3 rounded px-3 py-2 transition-all duration-300 ease-in-out hover:bg-white/10"
+                    >
+                        <FaGift className="text-lg " />  {/* Golden color for a festive look */}
+                        <span className="text-base">Wishing</span>
+                    </Link>
+
+                    <Link
                         to="/events"
                         onClick={() => setOpen(false)}
                         className="flex items-center gap-3 rounded px-3 py-2 transition-all duration-300 ease-in-out hover:bg-white/10"
@@ -61,6 +78,8 @@ export default function Layout() {
                         <FaCalendarAlt className="text-lg" />
                         <span className="text-base">Events</span>
                     </Link>
+
+                   
 
                     <Link
                         to="/about"
@@ -126,7 +145,16 @@ export default function Layout() {
                         </button>
                     </div>
 
-                    <div className="text-sm font-semibold text-gray-700">Shubh Greetings</div>
+                    <div
+                        className="text-xl font-semibold text-center"
+                        style={{
+                            fontFamily: "'Great Vibes', cursive",
+                            color: "#0C6E6D",
+                            textShadow: "1px 1px 3px rgba(0,0,0,0.2)",
+                        }}
+                    >
+                        Shubh Greetings
+                    </div>
                 </div>
             </header>
 

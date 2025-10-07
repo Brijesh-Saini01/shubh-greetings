@@ -24,6 +24,12 @@ code {
   display: none;
   /* Chrome, Safari, Opera */
 }
+.carousel-img {
+  height: 1000px;
+  /* Increase height here */
+  object-fit: cover;
+  /* Makes the image fit nicely */
+}
 
 
 @tailwind base;
