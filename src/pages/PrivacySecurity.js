@@ -11,16 +11,10 @@ const SecurityPrivacy = () => {
         {/* Top section with site name and title */}
         <div className="mb-8">
           <div className="w-full flex justify-center mt-0">
-<<<<<<< HEAD
-            <h2 className="text-3xl font-semibold text-indigo-600">
-            <Link to="/" >ShubhGreetings</Link>
-           </h2>
-=======
             <h1 className="text-3xl font-bold text-[#0A524C] underline decoration-[#0A524C] underline-offset-4">
               <Link to="/">ShubhGreetings</Link>
             </h1>
           </div>
->>>>>>> 5697d5acf73415c703abd88a6f876e5460146166
 
           <hr className="border-2 border-white/30 my-6" />
 

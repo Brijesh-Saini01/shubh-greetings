@@ -138,7 +138,7 @@ export default function Layout() {
                 {/* Spacer for mobile top bar height */}
                 <div className="md:hidden h-[48px]" />
 
-                <div className="p-2 flex-grow">
+                <div className=" flex-grow">
                     <Outlet />
                 </div>
 
