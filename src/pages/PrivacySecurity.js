@@ -6,17 +6,26 @@ import { Link } from "react-router-dom";
 
 const SecurityPrivacy = () => {
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900 p-6">
-      <main className="max-w-4xl mx-auto bg-white shadow-lg rounded-2xl p-8">
+      <main className="max-w-4xl mb-5 mx-auto bg-white">
         {/* Top section with site name and title */}
         <div className="mb-8">
           <div className="w-full flex justify-center mt-0">
-            <h1 className="text-3xl font-bold text-[#0A524C] underline decoration-[#0A524C] underline-offset-4">
-              <Link to="/">ShubhGreetings</Link>
+            <h1
+              className="text-5xl font-bold text-center py-4 my-4  decoration-[#0A524C] underline-offset-4"
+              style={{
+                fontFamily: "'Great Vibes', cursive",
+                color: "#0A524C",
+                textShadow: "2px 2px 4px rgba(0,0,0,0.2)",
+              }}
+            >
+              <Link to="/" style={{ color: "#0A524C", textDecoration: "none" }}>
+                ShubhGreetings
+              </Link>
             </h1>
+
           </div>
 
-          <hr className="border-2 border-white/30 my-6" />
+          <hr className="border-2 border-white/30 my-2" />
 
           <h2 className="mt-2 text-3xl font-extrabold leading-tight">Security & Privacy</h2>
           <p className="mt-3 text-gray-600">Our commitment to protecting your data and privacy.</p>
@@ -113,7 +122,6 @@ const SecurityPrivacy = () => {
                   </p>
         </section>
       </main>
-    </div>
   );
 };
 

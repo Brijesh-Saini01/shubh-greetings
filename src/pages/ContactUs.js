@@ -103,8 +103,7 @@ function ContactUs() {
                                     <input
                                         type="tel"
                                         id="phone"
-                                        name="from_phone"
-                                        value={'xxxxxx'}
+                                        name="from_phone"                                  
                                         className="w-full border border-gray-300 rounded-md p-3 text-base outline-none focus:border-[#0A524C] focus:ring-2 focus:ring-[#0A524C] transition"
                                     />
                                 </div>
