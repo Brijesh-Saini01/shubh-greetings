@@ -1,15 +1,40 @@
 import React, {useState, UseEffect, useRef} from "react";
+import { Link } from "react-router-dom";
 
 const AboutUs = () => {
   return (
     <div className="bg-gray-50 text-gray-800">
       {/* Header Section */}
-      <header className="bg-gradient-to-r from-green-700 to-[#0A524C]  text-white py-12 text-center">
-        <h1 className="text-4xl md:text-5xl font-bold">About Us</h1>
-        <p className="mt-3 text-lg md:text-xl">
-          Welcome to <span className="font-semibold">Shubh Greetings</span> – Celebrate Every Festival with Love & Warm Wishes
-        </p>
-      </header>
+          <div className="text-center">
+              <h1
+                  className="text-5xl font-bold text-center py-4 my-4 decoration-[#0A524C] underline-offset-4"
+                  style={{
+                      fontFamily: "'Great Vibes', cursive",
+                      color: "#0A524C",
+                      textShadow: "2px 2px 4px rgba(0,0,0,0.2)",
+                  }}
+              >
+                  <Link to="/" style={{ color: "#0A524C", textDecoration: "none" }}>
+                      About Us
+                  </Link>
+              </h1>
+              <h3 className="mt-3 text-lg md:text-xl" style={{ color: "#333" }}>
+                  Welcome to{" "}
+                  <span
+                      style={{
+                          fontFamily: "'Great Vibes', cursive",
+                          color: "#0A524C",
+                          textShadow: "2px 2px 4px rgba(0,0,0,0.2)",
+                          fontSize: "1.8rem", // Matches text-5xl (approximately 3rem)
+                          fontWeight: "700", // Matches font-bold
+                          textDecoration: "none",
+                      }}
+                  >
+                      Shubh Greetings
+                  </span>{" "}
+                  – Celebrate Every Festival with Love & Warm Wishes
+              </h3>
+          </div>
 
       {/* About Section */}
       <section className="max-w-6xl mx-auto px-6 py-12 flex flex-col md:flex-row items-center gap-10">
