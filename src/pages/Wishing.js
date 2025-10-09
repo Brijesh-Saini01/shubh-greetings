@@ -1,37 +1,207 @@
 import React, { useState, useEffect } from "react";
+// import Sanscript from "@sanskrit-coders/sanscript"; // Sanscript is unused, removed for cleanliness
+import { motion, AnimatePresence } from "framer-motion";
+
+// Error Boundary Component
+class ErrorBoundary extends React.Component {
+    state = { hasError: false, error: null };
+
+    static getDerivedStateFromError(error) {
+        return { hasError: true, error };
+    }
+
+    render() {
+        if (this.state.hasError) {
+            return (
+                <div className="text-center p-8 text-red-600">
+                    <h2>Something went wrong!</h2>
+                    <p>{this.state.error?.message || "Unknown error occurred."}</p>
+                    <button
+                        className="mt-4 bg-teal-600 text-white p-2 rounded"
+                        onClick={() => window.location.reload()}
+                    >
+                        Reload Page
+                    </button>
+                </div>
+            );
+        }
+        return this.props.children;
+    }
+}
 
 function Wishing() {
     const [name, setName] = useState("");
     const [festival, setFestival] = useState("");
+    const [language, setLanguage] = useState("");
     const [showBanner, setShowBanner] = useState(false);
-    const [showAR, setShowAR] = useState(false);
+    const [curtainOpen, setCurtainOpen] = useState(false);
+
+    // festival keys
+    const festivals = [
+        "DiwaliInAdvance",
+        "Dhanteras",
+        "Diwali",
+        "Gowardhan Puja",
+        "BhaiDooj",
+        "Choti Diwali",
+        "Ganesh Chaturthi",
+        "Holi",
+        "Christmas",
+        "Janmashtami",
+        "Pongal",
+        "Onam",
+        "Baisakhi",
+        "Lohri",
+        "Makar Sankranti",
+        "Durga Puja",
+        "Guru Nanak Jayanti",
+    ];
+
+    const festivalLabels = {
+        DiwaliInAdvance: { en: "Diwali (In Advance)", hi: "दिवाली (पहले से)" },
+        Dhanteras: { en: "Dhanteras", hi: "धनतेरस" },
+        Diwali: { en: "Diwali", hi: "दिवाली" },
+        "Gowardhan Puja": { en: "Gowardhan Puja", hi: "गोवर्धन पूजा" },
+        BhaiDooj: { en: "Bhai Dooj", hi: "भाई दूज" },
+        "Choti Diwali": { en: "Choti Diwali", hi: "छोटी दिवाली" },
+        "Ganesh Chaturthi": { en: "Ganesh Chaturthi", hi: "गणेश चतुर्थी" },
+        Holi: { en: "Holi", hi: "होली" },
+        Christmas: { en: "Christmas", hi: "क्रिसमस" },
+        Janmashtami: { en: "Janmashtami", hi: "जन्माष्टमी" },
+        Pongal: { en: "Pongal", hi: "पोंगल" },
+        Onam: { en: "Onam", hi: "ओणम" },
+        Baisakhi: { en: "Baisakhi", hi: "बैसाखी" },
+        Lohri: { en: "Lohri", hi: "लोहड़ी" },
+        "Makar Sankranti": { en: "Makar Sankranti", hi: "मकर संक्रांति" },
+        "Durga Puja": { en: "Durga Puja", hi: "दुर्गा पूजा" },
+        "Guru Nanak Jayanti": { en: "Guru Nanak Jayanti", hi: "गुरु नानक जयंती" },
+    };
+
+    // Festival-specific curtain styles with fallback patterns
+    const festivalCurtainStyles = {
+        DiwaliInAdvance: {
+            background: "linear-gradient(to bottom, #FFD700, #FF4500, #8B0000)",
+            pattern: "",
+            tieColor: "#FFD700",
+        },
+        Dhanteras: {
+            background: "linear-gradient(to bottom, #FFD700, #FFA500, #FF8C00)",
+            pattern: "",
+            tieColor: "#FFD700",
+        },
+        Diwali: {
+            background: "linear-gradient(to bottom, #FF4500, #FFD700, #FFA500)",
+            pattern: "",
+            tieColor: "#FFD700",
+        },
+        "Gowardhan Puja": {
+            background: "linear-gradient(to bottom, #228B22, #32CD32, #90EE90)",
+            pattern: "",
+            tieColor: "#FFD700",
+        },
+        BhaiDooj: {
+            background: "linear-gradient(to bottom, #FF69B4, #FFB6C1, #FFC0CB)",
+            pattern: "",
+            tieColor: "#FF69B4",
+        },
+        "Choti Diwali": {
+            background: "linear-gradient(to bottom, #FF8C00, #FFD700, #FFFFE0)",
+            pattern: "",
+            tieColor: "#FF8C00",
+        },
+        "Ganesh Chaturthi": {
+            background: "linear-gradient(to bottom, #FF6347, #FFB347, #FFED4E)",
+            pattern: "",
+            tieColor: "#FF6347",
+        },
+        Holi: {
+            background: "linear-gradient(to bottom, #FF00FF, #00FF00, #0000FF, #FFFF00)",
+            pattern: "",
+            tieColor: "#FF00FF",
+        },
+        Christmas: {
+            background: "linear-gradient(to bottom, #DC143C, #228B22, #FFFFFF)",
+            pattern: "",
+            tieColor: "#DC143C",
+        },
+        Janmashtami: {
+            background: "linear-gradient(to bottom, #1E90FF, #00BFFF, #87CEEB)",
+            pattern: "",
+            tieColor: "#1E90FF",
+        },
+        Pongal: {
+            background: "linear-gradient(to bottom, #FFA500, #228B22, #90EE90)",
+            pattern: "",
+            tieColor: "#FFA500",
+        },
+        Onam: {
+            background: "linear-gradient(to bottom, #32CD32, #FFD700, #FF69B4)",
+            pattern: "",
+            tieColor: "#32CD32",
+        },
+        Baisakhi: {
+            background: "linear-gradient(to bottom, #FF4500, #FFD700, #FFA500)",
+            pattern: "",
+            tieColor: "#FF4500",
+        },
+        Lohri: {
+            background: "linear-gradient(to bottom, #FF4500, #8B0000, #DC143C)",
+            pattern: "",
+            tieColor: "#FF4500",
+        },
+        "Makar Sankranti": {
+            background: "linear-gradient(to bottom, #87CEEB, #FFD700, #FFA500)",
+            pattern: "",
+            tieColor: "#FFD700",
+        },
+        "Durga Puja": {
+            background: "linear-gradient(to bottom, #FF4500, #C71585, #FF1493)",
+            pattern: "",
+            tieColor: "#FF4500",
+        },
+        "Guru Nanak Jayanti": {
+            background: "linear-gradient(to bottom, #4682B4, #B0C4DE, #F5F5DC)",
+            pattern: "",
+            tieColor: "#4682B4",
+        },
+    };
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        if (name.trim() && festival.trim()) {
+        if (name.trim() && festival.trim() && language.trim()) {
             setShowBanner(true);
+            setTimeout(() => setCurtainOpen(true), 200);
+        } else {
+            // FIX: Corrected alert logic to check for missing field first, then use language state for localization.
+            let alertMessage = "";
+            if (!language.trim()) {
+                alertMessage = "Please select a language."
+            } else if (!festival.trim()) {
+                alertMessage = language === "Hindi" ? "कृपया त्योहार चुनें।" : "Please select a festival.";
+            } else if (!name.trim()) {
+                alertMessage = language === "Hindi" ? "कृपया अपना नाम दर्ज करें।" : "Please enter your name.";
+            }
+            alert(alertMessage);
         }
     };
 
-    // Play sound effect when banner is shown
     useEffect(() => {
         if (showBanner) {
-            const audio = new Audio('https://cdn.pixabay.com/audio/2022/01/18/audio_4a5a9c2d0c.mp3'); // Festive celebration cheers sound
-            audio.play().catch(error => console.error('Audio playback failed:', error));
+            const audio = new Audio("https://cdn.pixabay.com/audio/2022/01/18/audio_4a5a9c2d0c.mp3");
+            audio.play().catch((err) => console.error("Audio play failed:", err));
         }
     }, [showBanner]);
 
-    // Confetti effect using canvas (already present, kept for continuity)
     useEffect(() => {
         if (showBanner) {
             const canvas = document.getElementById("confetti-canvas");
+            if (!canvas) return;
             const ctx = canvas.getContext("2d");
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
 
             const confetti = [];
             const colors = ["#ff6b6b", "#4ecdc4", "#45b7d1", "#96c93d", "#ffeb3b"];
-
             for (let i = 0; i < 100; i++) {
                 confetti.push({
                     x: Math.random() * canvas.width,
@@ -51,9 +221,7 @@ function Wishing() {
                     c.y += c.d;
                     c.tiltAngle += 0.1;
                     c.tilt = Math.sin(c.tiltAngle) * 15;
-
                     if (c.y > canvas.height) c.y = -c.r;
-
                     ctx.beginPath();
                     ctx.lineWidth = c.r;
                     ctx.strokeStyle = c.color;
@@ -69,229 +237,348 @@ function Wishing() {
         }
     }, [showBanner]);
 
-    const shareMessage = encodeURIComponent(
-        `Happy ${festival}, from ${name}! Wishing you and your loved ones joy, prosperity, and unforgettable moments filled with love and celebration. May this festive season bring endless happiness to all!`
-    );
+    const getFestivalLabel = (key, lang) => {
+        const entry = festivalLabels[key] || { en: key, hi: key };
+        // lang is "English" or "Hindi"
+        return lang === "Hindi" ? entry.hi : entry.en;
+    };
+
+    // localized placeholders
+    const festivalPlaceholder = language === "Hindi" ? "एक त्योहार चुनें" : "Select a festival";
+    const languagePlaceholder = language === "Hindi" ? "भाषा चुनें" : "Select language";
+    const namePlaceholder = language === "Hindi" ? "अपना नाम दर्ज करें" : "Enter your name";
+
+    // localized share message with link
+    const shareMessage = () => {
+        const festLabel = getFestivalLabel(festival, language);
+        const shareUrl = window.location.href;
+        return encodeURIComponent(
+            language === "Hindi"
+                ? `शुभ ${festLabel}! ${name} की तरफ़ से शुभकामनाएँ। अपनी शुभकामनाएँ बनाएँ: ${shareUrl}`
+                : `Happy ${festLabel}, from ${name}! Create your own wish: ${shareUrl}`
+        );
+    };
+
     const shareUrl = encodeURIComponent(window.location.href);
 
+    // Get festival-specific curtain style
+    const curtainStyle = festivalCurtainStyles[festival] || {
+        background: "linear-gradient(to bottom, #FFD700, #FF4500, #8B0000)",
+        pattern: "",
+        tieColor: "#FFD700",
+    };
+
+    // Framer Motion variants for curtains
+    const curtainVariants = {
+        closed: { x: "0%", scaleY: 1, rotateY: 0 },
+        open: {
+            x: ["0%", "-100%"],
+            scaleY: 0.95,
+            rotateY: 5,
+            transition: {
+                x: { duration: 3.5, ease: [0.22, 0.61, 0.36, 1] },
+                scaleY: { duration: 3.5, ease: [0.22, 0.61, 0.36, 1] },
+                rotateY: { duration: 3.5, ease: [0.22, 0.61, 0.36, 1] },
+            },
+        },
+    };
+
+    const rightCurtainVariants = {
+        closed: { x: "0%", scaleY: 1, rotateY: 0 },
+        open: {
+            x: ["0%", "100%"],
+            scaleY: 0.95,
+            rotateY: -5,
+            transition: {
+                x: { duration: 3.5, ease: [0.22, 0.61, 0.36, 1] },
+                scaleY: { duration: 3.5, ease: [0.22, 0.61, 0.36, 1] },
+                rotateY: { duration: 3.5, ease: [0.22, 0.61, 0.36, 1] },
+            },
+        },
+    };
+
+    const tieVariants = {
+        closed: { opacity: 0, x: 8 },
+        open: {
+            opacity: 1,
+            x: 0,
+            transition: { duration: 3.5, ease: [0.22, 0.61, 0.36, 1], delay: 1.5 },
+        },
+    };
+
+    const bannerVariants = {
+        hidden: { opacity: 0, y: 50 },
+        visible: {
+            opacity: 1,
+            y: 0,
+            transition: { duration: 1, ease: "easeOut", delay: 2.5 },
+        },
+    };
+
     return (
-        <div className="min-h-screen bg-gradient-to-br from-purple-100 to-pink-100 flex items-center justify-center p-4 relative">
-            {showBanner && (
-                <canvas
-                    id="confetti-canvas"
-                    className="absolute top-0 left-0 w-full h-full pointer-events-none"
-                ></canvas>
-            )}
-            <div className="max-w-3xl w-full mx-auto p-8 bg-white rounded-2xl shadow-2xl relative z-10">
-                <h1
-                    className="text-5xl md:text-6xl font-bold text-center py-4 my-4 animate-slide-in"
-                    style={{
-                        fontFamily: "'Great Vibes', cursive",
-                        color: "#0C6E6D",
-                        textShadow: "2px 2px 8px rgba(0,0,0,0.3)",
-                        willChange: "transform, opacity",
-                    }}
-                >
-                    Create Your Festive Wish
-                </h1>
-
-                {!showBanner && (
-                    <div className="mb-8 space-y-6">
-                        <input
-                            type="text"
-                            placeholder="Enter your name"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            className="w-full p-4 border-2 border-teal-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-teal-500 transition-all bg-gray-50"
-                        />
-                        <input
-                            type="text"
-                            placeholder="Enter festival name (e.g., Diwali, Christmas)"
-                            value={festival}
-                            onChange={(e) => setFestival(e.target.value)}
-                            className="w-full p-4 border-2 border-teal-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-teal-500 transition-all bg-gray-50"
-                        />
-                        <button
-                            onClick={handleSubmit}
-                            className="w-full bg-teal-600 text-white p-4 rounded-xl hover:bg-teal-700 transition-transform transform hover:scale-105"
-                        >
-                            Generate Your Wishing Banner
-                        </button>
-                    </div>
-                )}
-
-                {showBanner && !showAR && (
-                    <div className="banner p-8 rounded-2xl mt-6 text-center animate-slide-in relative overflow-hidden" style={{ willChange: "transform" }}>
-                        <div className="absolute inset-0 bg-gradient-to-r from-pink-500 to-teal-500 opacity-90 animate-gradient"></div>
-                        <h2
-                            className="text-4xl md:text-5xl font-bold text-white animate-sparkle relative z-10 hover:scale-110 transition-transform duration-300 ease-in-out"
-                            style={{ fontFamily: "'Great Vibes', cursive", willChange: "transform, text-shadow" }}
-                        >
-                            Happy {festival}, from {name}!
-                        </h2>
-                        <p
-                            className="text-white mt-4 text-lg md:text-xl relative z-10"
-                            style={{ fontFamily: "'Poppins', sans-serif" }}
-                        >
-                            Wishing you and your loved ones a spectacular {festival} filled with joy, laughter, and cherished moments. May this festive season bring prosperity, peace, and endless happiness to all who celebrate! Let's light up the world with love and celebration!
-                        </p>
-                        <div className="mt-6 flex flex-wrap justify-center gap-4 relative z-10">
-                            <a
-                                href={`https://wa.me/?text=${shareMessage}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="flex items-center bg-green-500 text-white px-6 py-3 rounded-xl hover:bg-green-600 transition-transform transform hover:scale-105 duration-300 ease-in-out"
+        <ErrorBoundary>
+            <div className="min-h-screen bg-gradient-to-br from-purple-100 to-pink-100 flex items-center justify-center p-4 relative">
+                <AnimatePresence>
+                    {showBanner && (
+                        <>
+                            <canvas
+                                id="confetti-canvas"
+                                className="absolute top-0 left-0 w-full h-full pointer-events-none"
+                            ></canvas>
+                            {/* Left Curtain */}
+                            <motion.div
+                                className="absolute top-0 left-0 w-1/2 h-full z-20 sm:w-[45%] md:w-[40%] lg:w-[35%]"
+                                variants={curtainVariants}
+                                initial="closed"
+                                animate={curtainOpen ? "open" : "closed"}
+                                style={{
+                                    background: curtainStyle.background,
+                                    backgroundImage: curtainStyle.pattern ? `url('${curtainStyle.pattern}')` : "none",
+                                    opacity: 1,
+                                    boxShadow: "10px 0 30px rgba(0,0,0,0.5)",
+                                    clipPath: "polygon(0 0, 100% 0, 95% 100%, 0 100%)",
+                                }}
                             >
-                                <svg className="w-6 h-6 mr-2" fill="currentColor" viewBox="0 0 24 24">
-                                    {/* WhatsApp SVG */}
-                                    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.149-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.134.297-.347.446-.52.149-.174.297-.298.473-.297.178-.001.356.05.534.149.178.099.356.347.534.646.178.297.356.595.534.892.178.297.178.496.075.645-.099.149-.446.595-.693.892-.247.297-.495.744-.346.992.149.247.669.772 1.363 1.114.693.342 1.363.496 1.857.347.495-.149 1.537-.595 1.834-.893.297-.297.595-.297.892-.198.297.099.892.645 1.041.842.149.198.149.496 0 .645-.149.149-.644.347-.942.496z" />
-                                    <path d="M12 0C5.373 0 0 5.373 0 12c0 2.137.561 4.248 1.626 6.124L0 24l5.938-1.563C7.752 23.438 9.811 24 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-2.137 0-4.248-.561-6.124-1.626L4 21.563l1.563-1.876C3.438 17.752 2 15.137 2 12 2 6.486 6.486 2 12 2s10 4.486 10 10-4.486 10-10 10z" />
-                                </svg>
-                                WhatsApp
-                            </a>
-                            <a
-                                href={`https://www.facebook.com/sharer/sharer.php?u=${shareUrl}&quote=${shareMessage}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="flex items-center bg-blue-600 text-white px-6 py-3 rounded-xl hover:bg-blue-700 transition-transform transform hover:scale-105 duration-300 ease-in-out"
+                                <div className="absolute inset-0 bg-gradient-to-r from-transparent to-black/20 animate-sway"></div>
+                                <motion.div
+                                    className="absolute right-0 top-1/4 -translate-y-1/2 w-10 h-32 sm:w-8 sm:h-28 md:w-10 md:h-32 lg:w-12 lg:h-36 rounded-l-full shadow-2xl"
+                                    style={{ backgroundColor: curtainStyle.tieColor }}
+                                    variants={tieVariants}
+                                    initial="closed"
+                                    animate={curtainOpen ? "open" : "closed"}
+                                ></motion.div>
+                                <motion.div
+                                    className="absolute right-0 bottom-1/4 -translate-y-1/2 w-10 h-32 sm:w-8 sm:h-28 md:w-10 md:h-32 lg:w-12 lg:h-36 rounded-l-full shadow-2xl"
+                                    style={{ backgroundColor: curtainStyle.tieColor }}
+                                    variants={tieVariants}
+                                    initial="closed"
+                                    animate={curtainOpen ? "open" : "closed"}
+                                ></motion.div>
+                            </motion.div>
+                            {/* Right Curtain */}
+                            <motion.div
+                                className="absolute top-0 right-0 w-1/2 h-full z-20 sm:w-[45%] md:w-[40%] lg:w-[35%]"
+                                variants={rightCurtainVariants}
+                                initial="closed"
+                                animate={curtainOpen ? "open" : "closed"}
+                                style={{
+                                    background: curtainStyle.background,
+                                    backgroundImage: curtainStyle.pattern ? `url('${curtainStyle.pattern}')` : "none",
+                                    opacity: 1,
+                                    boxShadow: "-10px 0 30px rgba(0,0,0,0.5)",
+                                    clipPath: "polygon(5% 0, 100% 0, 100% 100%, 0 100%)",
+                                }}
                             >
-                                <svg className="w-6 h-6 mr-2" fill="currentColor" viewBox="0 0 24 24">
-                                    {/* Facebook SVG */}
-                                    <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.879v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" />
-                                </svg>
-                                Facebook
-                            </a>
-                            <a
-                                href={`https://www.instagram.com/?url=${shareUrl}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="flex items-center bg-pink-500 text-white px-6 py-3 rounded-xl hover:bg-pink-600 transition-transform transform hover:scale-105 duration-300 ease-in-out"
-                            >
-                                <svg className="w-6 h-6 mr-2" fill="currentColor" viewBox="0 0 24 24">
-                                    {/* Instagram SVG */}
-                                    <path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.366.062 2.633.326 3.608 1.301.975.975 1.24 2.242 1.301 3.608.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.062 1.366-.326 2.633-1.301 3.608-.975.975-2.242 1.24-3.608 1.301-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.366-.062-2.633-.326-3.608-1.301-.975-.975-1.24-2.242-1.301-3.608-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.062-1.366.326-2.633 1.301-3.608.975-.975 2.242-1.24 3.608-1.301 1.266-.058 1.646-.07 4.85-.07zm0-2.163c-3.259 0-3.667.014-4.947.072-1.426.065-2.867.363-3.944 1.44C1.972 2.589 1.674 4.03 1.609 5.456c-.058 1.28-.072 1.688-.072 4.947s.014 3.667.072 4.947c.065 1.426.363 2.867 1.44 3.944 1.077 1.077 2.518 1.375 3.944 1.44 1.28.058 1.688.072 4.947.072s3.667-.014 4.947-.072c1.426-.065 2.867-.363 3.944-1.44 1.077-1.077 1.375-2.518 1.44-3.944.058-1.28.072-1.688.072-4.947s-.014-3.667-.072-4.947c-.065-1.426-.363-2.867-1.44-3.944-1.077-1.077-2.518-1.375-3.944-1.44-1.28-.058-1.688-.072-4.947-.072zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zm0 10.162a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 11-2.88 0 1.44 1.44 0 012.88 0z" />
-                                </svg>
-                                Instagram
-                            </a>
-                        </div>
-                        <button
-                            onClick={() => setShowAR(true)}
-                            className="mt-4 w-full bg-purple-600 text-white p-4 rounded-xl hover:bg-purple-700 transition-transform transform hover:scale-105 duration-300 ease-in-out"
-                        >
-                            Experience in AR
-                        </button>
-                    </div>
-                )}
+                                <div className="absolute inset-0 bg-gradient-to-l from-transparent to-black/20 animate-sway"></div>
+                                <motion.div
+                                    className="absolute left-0 top-1/4 -translate-y-1/2 w-10 h-32 sm:w-8 sm:h-28 md:w-10 md:h-32 lg:w-12 lg:h-36 rounded-r-full shadow-2xl"
+                                    style={{ backgroundColor: curtainStyle.tieColor }}
+                                    variants={tieVariants}
+                                    initial="closed"
+                                    animate={curtainOpen ? "open" : "closed"}
+                                ></motion.div>
+                                <motion.div
+                                    className="absolute left-0 bottom-1/4 -translate-y-1/2 w-10 h-32 sm:w-8 sm:h-28 md:w-10 md:h-32 lg:w-12 lg:h-36 rounded-r-full shadow-2xl"
+                                    style={{ backgroundColor: curtainStyle.tieColor }}
+                                    variants={tieVariants}
+                                    initial="closed"
+                                    animate={curtainOpen ? "open" : "closed"}
+                                ></motion.div>
+                            </motion.div>
+                        </>
+                    )}
+                </AnimatePresence>
 
-                {showAR && (
-                    <div className="ar-container fixed top-0 left-0 w-full h-full z-20 bg-black">
-                        <a-scene embedded arjs="sourceType: webcam; detectionMode: mono; matrixCodeType: 3x3;">
-                            <a-marker preset="hiro">
-                                <a-text
-                                    value={`Happy ${festival}, ${name}! \nWishing you joy and prosperity!`}
-                                    color="white"
-                                    align="center"
-                                    position="0 0.5 0"
-                                    rotation="-90 0 0"
-                                    scale="2 2 2"
-                                ></a-text>
-                            </a-marker>
-                            <a-entity camera></a-entity>
-                        </a-scene>
-                        <button
-                            onClick={() => setShowAR(false)}
-                            className="absolute top-4 right-4 bg-red-500 text-white px-4 py-2 rounded-lg"
-                        >
-                            Exit AR
-                        </button>
-                    </div>
-                )}
+                <div className="max-w-3xl w-full mx-auto p-8 bg-white rounded-2xl shadow-2xl relative z-10">
+                    <h1
+                        className="text-5xl md:text-6xl font-bold text-center py-4 my-4 animate-slide-in"
+                        style={{
+                            fontFamily: "'Great Vibes', cursive",
+                            color: "#0C6E6D",
+                            textShadow: "2px 2px 8px rgba(0,0,0,0.3)",
+                        }}
+                    >
+                        {language === "Hindi" ? "अपनी त्योहारी शुभकामना बनाएँ" : "Create Your Festive Wish"}
+                    </h1>
+
+                    {!showBanner && (
+                        <form onSubmit={handleSubmit} className="mb-8 space-y-6">
+                            <input
+                                type="text"
+                                placeholder={namePlaceholder}
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                className="w-full p-4 border-2 border-teal-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-teal-500 transition-all bg-gray-50"
+                            />
+                            <select
+                                value={festival}
+                                onChange={(e) => setFestival(e.target.value)}
+                                className="w-full p-4 border-2 border-teal-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-teal-500 transition-all bg-gray-50"
+                            >
+                                <option value="">{festivalPlaceholder}</option>
+                                {festivals.map((f) => (
+                                    <option key={f} value={f}>
+                                        {getFestivalLabel(f, language)}
+                                    </option>
+                                ))}
+                            </select>
+                            <select
+                                value={language}
+                                onChange={(e) => setLanguage(e.target.value)}
+                                className="w-full p-4 border-2 border-teal-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-teal-500 transition-all bg-gray-50"
+                            >
+                                <option value="">{languagePlaceholder}</option>
+                                <option value="Hindi">Hindi / हिन्दी</option>
+                                <option value="English">English</option>
+                            </select>
+                            <button
+                                type="submit"
+                                className="w-full bg-teal-600 text-white p-4 rounded-xl hover:bg-teal-700 transition-transform transform hover:scale-105"
+                            >
+                                {language === "Hindi" ? "अपनी शुभकामना बनायें" : "Generate Your Wishing Banner"}
+                            </button>
+                        </form>
+                    )}
+
+                    <AnimatePresence>
+                        {showBanner && (
+                            <motion.div
+                                className="banner p-8 rounded-2xl mt-6 text-center relative overflow-hidden"
+                                variants={bannerVariants}
+                                initial="hidden"
+                                animate="visible"
+                                exit="hidden"
+                            >
+                                <div className="absolute inset-0 bg-gradient-to-r from-pink-500 to-teal-500 opacity-90 animate-gradient"></div>
+                                <div className="relative z-10">
+                                    <h2
+                                        className="text-4xl md:text-6xl font-bold animate-pulse mb-6 hover:scale-110 transition-transform duration-300 ease-in-out drop-shadow-2xl"
+                                        style={{
+                                            fontFamily: "'Great Vibes', cursive",
+                                            background: "linear-gradient(45deg, #FFD700, #FFFFFF, #FFD700)",
+                                            WebkitBackgroundClip: "text",
+                                            WebkitTextFillColor: "transparent",
+                                            textShadow: "0 0 20px rgba(255,215,0,0.8)",
+                                        }}
+                                    >
+                                        {language === "Hindi"
+                                            ? `✨ शुभ ${getFestivalLabel(festival, "Hindi")} ✨`
+                                            : `✨ Happy ${getFestivalLabel(festival, "English")} ✨`}
+                                    </h2>
+                                    <p
+                                        className="text-white mt-4 text-lg md:text-xl mb-6 leading-relaxed drop-shadow-lg"
+                                        style={{
+                                            fontFamily: "'Poppins', sans-serif",
+                                            lineHeight: "1.6",
+                                            background: "rgba(255,255,255,0.1)",
+                                            padding: "1rem",
+                                            borderRadius: "15px",
+                                        }}
+                                    >
+                                        {language === "Hindi" ? (
+                                            <>
+                                                आप और आपके प्रियजनों को यह {getFestivalLabel(festival, "Hindi")} दिल से
+                                                मुबारक हो।
+                                                <br />
+                                                इस त्योहार पर खुशियाँ, समृद्धि और अनगिनत प्यारे पलों की कामना।
+                                                <br />
+                                                <span className="text-2xl font-semibold mt-4 block animate-bounce">
+                                                    🎉 {name} की तरफ़ से! 🎉
+                                                </span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                Wishing you and your loved ones a spectacular{" "}
+                                                {getFestivalLabel(festival, "English")} filled with joy, laughter, and
+                                                cherished moments.
+                                                <br />
+                                                May this festive season bring prosperity, peace, and endless happiness to all
+                                                who celebrate!
+                                                <br />
+                                                <span className="text-2xl font-semibold mt-4 block animate-bounce">
+                                                    🎉 From {name}! 🎉
+                                                </span>
+                                            </>
+                                        )}
+                                    </p>
+                                </div>
+                                <div className="mt-6 flex flex-wrap justify-center gap-4 relative z-10">
+                                    <a
+                                        href={`https://wa.me/?text=${shareMessage()}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="flex items-center bg-green-500 text-white px-6 py-3 rounded-xl hover:bg-green-600 transition-transform transform hover:scale-105 duration-300 ease-in-out shadow-lg"
+                                    >
+                                        📱 WhatsApp
+                                    </a>
+                                    <a
+                                        href={`https://www.facebook.com/sharer/sharer.php?u=${shareUrl}&quote=${shareMessage()}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="flex items-center bg-blue-600 text-white px-6 py-3 rounded-xl hover:bg-blue-700 transition-transform transform hover:scale-105 duration-300 ease-in-out shadow-lg"
+                                    >
+                                        📘 Facebook
+                                    </a>
+                                    <a
+                                        href={`https://www.instagram.com/?url=${shareUrl}&caption=${shareMessage()}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="flex items-center bg-pink-500 text-white px-6 py-3 rounded-xl hover:bg-pink-600 transition-transform transform hover:scale-105 duration-300 ease-in-out shadow-lg"
+                                    >
+                                        📷 Instagram
+                                    </a>
+                                </div>
+                                <button
+                                    onClick={() => {
+                                        setShowBanner(false);
+                                        setCurtainOpen(false);
+                                        setName("");
+                                        setFestival("");
+                                        setLanguage("");
+                                    }}
+                                    className="mt-6 w-full bg-white text-teal-700 p-4 rounded-xl hover:bg-gray-100 transition-transform transform hover:scale-105 duration-300 ease-in-out relative z-10 shadow-lg font-semibold"
+                                >
+                                    {language === "Hindi" ? "फिर से बनाएँ" : "Create Another"}
+                                </button>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+
+                    <style>{`
+          @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@400;600;700&display=swap');
+          .animate-slide-in { animation: slideIn 1s ease-in-out forwards; }
+          .animate-pulse { animation: pulse 2s infinite; }
+          .animate-bounce { animation: bounce 2s infinite; }
+          .animate-gradient { animation: gradientShift 8s ease-in-out infinite; }
+          .animate-sway { animation: sway 5s ease-in-out infinite; }
+          @keyframes slideIn { from { transform: translateY(-50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+          @keyframes pulse { 0%, 100% { text-shadow: 0 0 5px rgba(255,215,0,0.5),0 0 10px rgba(255,255,255,0.3); } 50% { text-shadow: 0 0 20px rgba(255,215,0,1),0 0 30px rgba(255,255,255,0.8); } }
+          @keyframes bounce { 0%, 20%, 53%, 80%, 100% { transform: translate3d(0,0,0); } 40%, 43% { transform: translate3d(0, -10px, 0); } 70% { transform: translate3d(0, -5px, 0); } 90% { transform: translate3d(0, -2px, 0); } }
+          @keyframes gradientShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+          @keyframes sway { 0% { transform: skewX(0deg); } 50% { transform: skewX(1.5deg); } 100% { transform: skewX(0deg); } }
+          .banner { background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #96c93d); background-size: 400%; position: relative; overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.2); }
+          .banner::before { content: '✨'; position: absolute; top: 10%; left: 10%; font-size: 2rem; animation: float 3s ease-in-out infinite; opacity: 0.6; }
+          .banner::after { content: '✨'; position: absolute; bottom: 10%; right: 10%; font-size: 2rem; animation: float 3s ease-in-out infinite reverse; opacity: 0.6; }
+          @keyframes float { 0% { transform: translateY(0); } 50% { transform: translateY(-10px); } 100% { transform: translateY(0); } }
+          @media (max-width: 640px) {
+            .banner { padding: 1rem; }
+            .banner h2 { font-size: 2rem; }
+            .banner p { font-size: 1rem; }
+          }
+          @media (min-width: 641px) and (max-width: 768px) {
+            .banner { padding: 1.5rem; }
+            .banner h2 { font-size: 3rem; }
+            .banner p { font-size: 1.125rem; }
+          }
+          /* Fallback for backdrop-filter */
+          .banner p { background: rgba(255,255,255,0.1); }
+          @supports (backdrop-filter: blur(10px)) {
+            .banner p { backdrop-filter: blur(10px); }
+          }
+        `}</style>
+                </div>
             </div>
-
-            <style>
-                {`
-          @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@400;600&display=swap');
-          
-          .animate-slide-in {
-            animation: slideIn 1s ease-in-out forwards;
-          }
-          
-          .animate-sparkle {
-            animation: sparkle 2s infinite ease-in-out;
-          }
-          
-          .animate-gradient {
-            animation: gradientShift 8s ease-in-out infinite;
-          }
-          
-          @keyframes slideIn {
-            from {
-              transform: translateY(-50px);
-              opacity: 0;
-            }
-            to {
-              transform: translateY(0);
-              opacity: 1;
-            }
-          }
-          
-          @keyframes sparkle {
-            0% { text-shadow: 0 0 5px rgba(255, 215, 0, 0.5), 0 0 10px rgba(255, 255, 255, 0.3); }
-            50% { text-shadow: 0 0 20px rgba(255, 215, 0, 1), 0 0 30px rgba(255, 255, 255, 0.8); }
-            100% { text-shadow: 0 0 5px rgba(255, 215, 0, 0.5), 0 0 10px rgba(255, 255, 255, 0.3); }
-          }
-          
-          @keyframes gradientShift {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-          }
-          
-          .banner {
-            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #96c93d);
-            background-size: 400%;
-            position: relative;
-            overflow: hidden;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
-          }
-          
-          .banner::before {
-            content: '✨';
-            position: absolute;
-            top: 10%;
-            left: 10%;
-            font-size: 2rem;
-            animation: float 3s ease-in-out infinite;
-            opacity: 0.6;
-          }
-          
-          .banner::after {
-            content: '✨';
-            position: absolute;
-            bottom: 10%;
-            right: 10%;
-            font-size: 2rem;
-            animation: float 3s ease-in-out infinite reverse;
-            opacity: 0.6;
-          }
-          
-          @keyframes float {
-            0% { transform: translateY(0); }
-            50% { transform: translateY(-10px); }
-            100% { transform: translateY(0); }
-          }
-
-          .ar-container {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: 50;
-          }
-        `}
-            </style>
-        </div>
+        </ErrorBoundary>
     );
 }
 
