@@ -1,585 +1,649 @@
-import React, { useState, useEffect } from "react";
-// import Sanscript from "@sanskrit-coders/sanscript"; // Sanscript is unused, removed for cleanliness
-import { motion, AnimatePresence } from "framer-motion";
-
-// Error Boundary Component
-class ErrorBoundary extends React.Component {
-    state = { hasError: false, error: null };
-
-    static getDerivedStateFromError(error) {
-        return { hasError: true, error };
-    }
-
-    render() {
-        if (this.state.hasError) {
-            return (
-                <div className="text-center p-8 text-red-600">
-                    <h2>Something went wrong!</h2>
-                    <p>{this.state.error?.message || "Unknown error occurred."}</p>
-                    <button
-                        className="mt-4 bg-teal-600 text-white p-2 rounded"
-                        onClick={() => window.location.reload()}
-                    >
-                        Reload Page
-                    </button>
-                </div>
-            );
-        }
-        return this.props.children;
-    }
-}
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { FaGift, FaGlobe, FaRedo, FaStar } from "react-icons/fa";
+import {
+  EVENT_CATEGORIES,
+  FESTIVAL_CALENDAR,
+  festivalAppliesToCountry,
+} from "../data/festivalCalendar";
+import {
+  getFestivalByKey,
+  getFestivalLabel,
+  normalizeFestivalKey,
+} from "../data/festivals";
+import {
+  getDefaultFestivalMessage,
+  getSenderSignOff,
+} from "../data/festivalMessages";
+import { festivalAudio } from "../utils/festivalAudio";
+import { trackEvent, trackGreetingCreated } from "../utils/analytics";
+import {
+  decodeWishCodeAsync,
+  encodeWishCode,
+  encodeWishCodeAsync,
+  parseWishSearchParams,
+  sanitizeWishText,
+} from "../utils/wishLinkCodec";
+import { usePreferences } from "../context/PreferencesContext";
+import {
+  getLocalizedCountryName,
+  translateCategory,
+} from "../data/translations";
+import FestivalParticles from "../components/FestivalParticles";
+import FullScreenGreeting from "../components/FullScreenGreeting";
+import ScrollReveal from "../components/ScrollReveal";
 
 function Wishing() {
-    const [name, setName] = useState("");
-    const [festival, setFestival] = useState("");
-    const [language, setLanguage] = useState("");
-    const [showBanner, setShowBanner] = useState(false);
-    const [curtainOpen, setCurtainOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { language: appLanguage, country, countryMeta, t } = usePreferences();
+  const hasExplicitLangParam =
+    searchParams.has("lang") || searchParams.has("g");
+  const initial = useMemo(() => parseWishSearchParams(searchParams), [searchParams]);
+  const [showAllCountries, setShowAllCountries] = useState(false);
 
-    // festival keys
-    const festivals = [
-        "DiwaliInAdvance",
-        "Dhanteras",
-        "Diwali",
-        "Gowardhan Puja",
-        "BhaiDooj",
-        "Choti Diwali",
-        "Ganesh Chaturthi",
-        "Holi",
-        "Christmas",
-        "Janmashtami",
-        "Pongal",
-        "Onam",
-        "Baisakhi",
-        "Lohri",
-        "Makar Sankranti",
-        "Durga Puja",
-        "Guru Nanak Jayanti",
-    ];
+  const [senderName, setSenderName] = useState(initial.senderName);
+  const [festival, setFestival] = useState(initial.festival);
+  const [language, setLanguage] = useState(
+    hasExplicitLangParam
+      ? initial.language
+      : appLanguage === "hi"
+      ? "Hindi"
+      : "English"
+  );
+  const [customMessage, setCustomMessage] = useState(
+    initial.message ||
+      (initial.festival
+        ? getDefaultFestivalMessage(initial.festival, initial.language)
+        : "")
+  );
+  const [hasCustomEdit, setHasCustomEdit] = useState(Boolean(initial.message));
+  const [errors, setErrors] = useState({});
+  const [invalidLinkNotice, setInvalidLinkNotice] = useState(
+    Boolean(initial.invalidLink)
+  );
+  const [fullScreenOpen, setFullScreenOpen] = useState(
+    initial.isSharedGreeting
+  );
+  const stopTimerRef = useRef(null);
 
-    const festivalLabels = {
-        DiwaliInAdvance: { en: "Diwali (In Advance)", hi: "दिवाली (पहले से)" },
-        Dhanteras: { en: "Dhanteras", hi: "धनतेरस" },
-        Diwali: { en: "Diwali", hi: "दिवाली" },
-        "Gowardhan Puja": { en: "Gowardhan Puja", hi: "गोवर्धन पूजा" },
-        BhaiDooj: { en: "Bhai Dooj", hi: "भाई दूज" },
-        "Choti Diwali": { en: "Choti Diwali", hi: "छोटी दिवाली" },
-        "Ganesh Chaturthi": { en: "Ganesh Chaturthi", hi: "गणेश चतुर्थी" },
-        Holi: { en: "Holi", hi: "होली" },
-        Christmas: { en: "Christmas", hi: "क्रिसमस" },
-        Janmashtami: { en: "Janmashtami", hi: "जन्माष्टमी" },
-        Pongal: { en: "Pongal", hi: "पोंगल" },
-        Onam: { en: "Onam", hi: "ओणम" },
-        Baisakhi: { en: "Baisakhi", hi: "बैसाखी" },
-        Lohri: { en: "Lohri", hi: "लोहड़ी" },
-        "Makar Sankranti": { en: "Makar Sankranti", hi: "मकर संक्रांति" },
-        "Durga Puja": { en: "Durga Puja", hi: "दुर्गा पूजा" },
-        "Guru Nanak Jayanti": { en: "Guru Nanak Jayanti", hi: "गुरु नानक जयंती" },
-    };
+  // Sync when opening a shared URL (compact ?g=... or legacy ?festival=...) or pressing Back
+  useEffect(() => {
+    let active = true;
+    const parsed = parseWishSearchParams(searchParams);
 
-    // Festival-specific curtain styles with fallback patterns
-    const festivalCurtainStyles = {
-        DiwaliInAdvance: {
-            background: "linear-gradient(to bottom, #FFD700, #FF4500, #8B0000)",
-            pattern: "",
-            tieColor: "#FFD700",
-        },
-        Dhanteras: {
-            background: "linear-gradient(to bottom, #FFD700, #FFA500, #FF8C00)",
-            pattern: "",
-            tieColor: "#FFD700",
-        },
-        Diwali: {
-            background: "linear-gradient(to bottom, #FF4500, #FFD700, #FFA500)",
-            pattern: "",
-            tieColor: "#FFD700",
-        },
-        "Gowardhan Puja": {
-            background: "linear-gradient(to bottom, #228B22, #32CD32, #90EE90)",
-            pattern: "",
-            tieColor: "#FFD700",
-        },
-        BhaiDooj: {
-            background: "linear-gradient(to bottom, #FF69B4, #FFB6C1, #FFC0CB)",
-            pattern: "",
-            tieColor: "#FF69B4",
-        },
-        "Choti Diwali": {
-            background: "linear-gradient(to bottom, #FF8C00, #FFD700, #FFFFE0)",
-            pattern: "",
-            tieColor: "#FF8C00",
-        },
-        "Ganesh Chaturthi": {
-            background: "linear-gradient(to bottom, #FF6347, #FFB347, #FFED4E)",
-            pattern: "",
-            tieColor: "#FF6347",
-        },
-        Holi: {
-            background: "linear-gradient(to bottom, #FF00FF, #00FF00, #0000FF, #FFFF00)",
-            pattern: "",
-            tieColor: "#FF00FF",
-        },
-        Christmas: {
-            background: "linear-gradient(to bottom, #DC143C, #228B22, #FFFFFF)",
-            pattern: "",
-            tieColor: "#DC143C",
-        },
-        Janmashtami: {
-            background: "linear-gradient(to bottom, #1E90FF, #00BFFF, #87CEEB)",
-            pattern: "",
-            tieColor: "#1E90FF",
-        },
-        Pongal: {
-            background: "linear-gradient(to bottom, #FFA500, #228B22, #90EE90)",
-            pattern: "",
-            tieColor: "#FFA500",
-        },
-        Onam: {
-            background: "linear-gradient(to bottom, #32CD32, #FFD700, #FF69B4)",
-            pattern: "",
-            tieColor: "#32CD32",
-        },
-        Baisakhi: {
-            background: "linear-gradient(to bottom, #FF4500, #FFD700, #FFA500)",
-            pattern: "",
-            tieColor: "#FF4500",
-        },
-        Lohri: {
-            background: "linear-gradient(to bottom, #FF4500, #8B0000, #DC143C)",
-            pattern: "",
-            tieColor: "#FF4500",
-        },
-        "Makar Sankranti": {
-            background: "linear-gradient(to bottom, #87CEEB, #FFD700, #FFA500)",
-            pattern: "",
-            tieColor: "#FFD700",
-        },
-        "Durga Puja": {
-            background: "linear-gradient(to bottom, #FF4500, #C71585, #FF1493)",
-            pattern: "",
-            tieColor: "#FF4500",
-        },
-        "Guru Nanak Jayanti": {
-            background: "linear-gradient(to bottom, #4682B4, #B0C4DE, #F5F5DC)",
-            pattern: "",
-            tieColor: "#4682B4",
-        },
-    };
-
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        if (name.trim() && festival.trim() && language.trim()) {
-            setShowBanner(true);
-            setTimeout(() => setCurtainOpen(true), 200);
+    if (parsed.pendingCompressedCode) {
+      decodeWishCodeAsync(parsed.pendingCompressedCode).then((decoded) => {
+        if (!active) return;
+        if (decoded) {
+          setInvalidLinkNotice(false);
+          setSenderName(decoded.senderName);
+          setFestival(decoded.festival);
+          setLanguage(decoded.language);
+          setCustomMessage(
+            decoded.message ||
+              getDefaultFestivalMessage(decoded.festival, decoded.language)
+          );
+          setHasCustomEdit(Boolean(decoded.message));
+          setFullScreenOpen(true);
         } else {
-            // FIX: Corrected alert logic to check for missing field first, then use language state for localization.
-            let alertMessage = "";
-            if (!language.trim()) {
-                alertMessage = "Please select a language."
-            } else if (!festival.trim()) {
-                alertMessage = language === "Hindi" ? "कृपया त्योहार चुनें।" : "Please select a festival.";
-            } else if (!name.trim()) {
-                alertMessage = language === "Hindi" ? "कृपया अपना नाम दर्ज करें।" : "Please enter your name.";
-            }
-            alert(alertMessage);
+          setInvalidLinkNotice(true);
+          setFullScreenOpen(false);
         }
-    };
+      });
+      return () => {
+        active = false;
+      };
+    }
 
-    useEffect(() => {
-        if (showBanner) {
-            const audio = new Audio("https://cdn.pixabay.com/audio/2022/01/18/audio_4a5a9c2d0c.mp3");
-            audio.play().catch((err) => console.error("Audio play failed:", err));
+    setInvalidLinkNotice(Boolean(parsed.invalidLink));
+
+    if (parsed.isSharedGreeting) {
+      setSenderName(parsed.senderName);
+      setFestival(parsed.festival);
+      setLanguage(parsed.language);
+      setCustomMessage(
+        parsed.message ||
+          getDefaultFestivalMessage(parsed.festival, parsed.language)
+      );
+      setHasCustomEdit(Boolean(parsed.message));
+      setFullScreenOpen(true);
+    } else {
+      // Browser Back returned from full-screen greeting -> return to Wishing form
+      // while preserving previously entered senderName, festival, language, and message.
+      if (fullScreenOpen) {
+        festivalAudio.stop();
+        setFullScreenOpen(false);
+      }
+      if (parsed.festival) {
+        setFestival(parsed.festival);
+        setLanguage(parsed.language);
+        if (!hasCustomEdit) {
+          setCustomMessage(
+            getDefaultFestivalMessage(parsed.festival, parsed.language)
+          );
         }
-    }, [showBanner]);
-
-    useEffect(() => {
-        if (showBanner) {
-            const canvas = document.getElementById("confetti-canvas");
-            if (!canvas) return;
-            const ctx = canvas.getContext("2d");
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-
-            const confetti = [];
-            const colors = ["#ff6b6b", "#4ecdc4", "#45b7d1", "#96c93d", "#ffeb3b"];
-            for (let i = 0; i < 100; i++) {
-                confetti.push({
-                    x: Math.random() * canvas.width,
-                    y: Math.random() * canvas.height - canvas.height,
-                    r: Math.random() * 4 + 2,
-                    d: Math.random() * 10 + 2,
-                    color: colors[Math.floor(Math.random() * colors.length)],
-                    tilt: Math.random() * 10 - 10,
-                    tiltAngle: Math.random() * Math.PI,
-                });
-            }
-
-            let animationFrame;
-            const drawConfetti = () => {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                confetti.forEach((c) => {
-                    c.y += c.d;
-                    c.tiltAngle += 0.1;
-                    c.tilt = Math.sin(c.tiltAngle) * 15;
-                    if (c.y > canvas.height) c.y = -c.r;
-                    ctx.beginPath();
-                    ctx.lineWidth = c.r;
-                    ctx.strokeStyle = c.color;
-                    ctx.moveTo(c.x + c.tilt + c.r, c.y);
-                    ctx.lineTo(c.x + c.tilt - c.r, c.y + c.r);
-                    ctx.stroke();
-                });
-                animationFrame = requestAnimationFrame(drawConfetti);
-            };
-
-            drawConfetti();
-            return () => cancelAnimationFrame(animationFrame);
-        }
-    }, [showBanner]);
-
-    const getFestivalLabel = (key, lang) => {
-        const entry = festivalLabels[key] || { en: key, hi: key };
-        // lang is "English" or "Hindi"
-        return lang === "Hindi" ? entry.hi : entry.en;
+      }
+    }
+    return () => {
+      active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
-    // localized placeholders
-    const festivalPlaceholder = language === "Hindi" ? "एक त्योहार चुनें" : "Select a festival";
-    const languagePlaceholder = language === "Hindi" ? "भाषा चुनें" : "Select language";
-    const namePlaceholder = language === "Hindi" ? "अपना नाम दर्ज करें" : "Enter your name";
-
-    // localized share message with link
-    const shareMessage = () => {
-        const festLabel = getFestivalLabel(festival, language);
-        const shareUrl = window.location.href;
-        return encodeURIComponent(
-            language === "Hindi"
-                ? `शुभ ${festLabel}! ${name} की तरफ़ से शुभकामनाएँ। अपनी शुभकामनाएँ बनाएँ: ${shareUrl}`
-                : `Happy ${festLabel}, from ${name}! Create your own wish: ${shareUrl}`
-        );
+  // Preload public/audio.mpeg on mount without auto-playing.
+  // Music starts strictly when the user clicks the curtain-opening CTA.
+  // Defer unmount stop by 0ms so React StrictMode dev double-mount never kills playback.
+  useEffect(() => {
+    if (stopTimerRef.current) {
+      window.clearTimeout(stopTimerRef.current);
+      stopTimerRef.current = null;
+    }
+    festivalAudio.ensureInstance();
+    return () => {
+      stopTimerRef.current = window.setTimeout(() => {
+        festivalAudio.stop();
+      }, 0);
     };
+  }, []);
 
-    const shareUrl = encodeURIComponent(window.location.href);
+  const isHindi = language === "Hindi";
+  const activeFestivalKey = festival || "Diwali";
+  const festivalObj = useMemo(
+    () => getFestivalByKey(activeFestivalKey),
+    [activeFestivalKey]
+  );
+  const festivalLabel = useMemo(
+    () => getFestivalLabel(activeFestivalKey, language),
+    [activeFestivalKey, language]
+  );
+  const festivalDefaultMsg = useMemo(
+    () => getDefaultFestivalMessage(activeFestivalKey, language),
+    [activeFestivalKey, language]
+  );
 
-    // Get festival-specific curtain style
-    const curtainStyle = festivalCurtainStyles[festival] || {
-        background: "linear-gradient(to bottom, #FFD700, #FF4500, #8B0000)",
-        pattern: "",
-        tieColor: "#FFD700",
-    };
+  const localizedCountry = getLocalizedCountryName(countryMeta, appLanguage);
 
-    // Framer Motion variants for curtains
-    const curtainVariants = {
-        closed: { x: "0%", scaleY: 1, rotateY: 0 },
-        open: {
-            x: ["0%", "-100%"],
-            scaleY: 0.95,
-            rotateY: 5,
-            transition: {
-                x: { duration: 3.5, ease: [0.22, 0.61, 0.36, 1] },
-                scaleY: { duration: 3.5, ease: [0.22, 0.61, 0.36, 1] },
-                rotateY: { duration: 3.5, ease: [0.22, 0.61, 0.36, 1] },
-            },
-        },
-    };
-
-    const rightCurtainVariants = {
-        closed: { x: "0%", scaleY: 1, rotateY: 0 },
-        open: {
-            x: ["0%", "100%"],
-            scaleY: 0.95,
-            rotateY: -5,
-            transition: {
-                x: { duration: 3.5, ease: [0.22, 0.61, 0.36, 1] },
-                scaleY: { duration: 3.5, ease: [0.22, 0.61, 0.36, 1] },
-                rotateY: { duration: 3.5, ease: [0.22, 0.61, 0.36, 1] },
-            },
-        },
-    };
-
-    const tieVariants = {
-        closed: { opacity: 0, x: 8 },
-        open: {
-            opacity: 1,
-            x: 0,
-            transition: { duration: 3.5, ease: [0.22, 0.61, 0.36, 1], delay: 1.5 },
-        },
-    };
-
-    const bannerVariants = {
-        hidden: { opacity: 0, y: 50 },
-        visible: {
-            opacity: 1,
-            y: 0,
-            transition: { duration: 1, ease: "easeOut", delay: 2.5 },
-        },
-    };
-
-    return (
-        <ErrorBoundary>
-            <div className="min-h-screen bg-gradient-to-br from-purple-100 to-pink-100 flex items-center justify-center p-4 relative">
-                <AnimatePresence>
-                    {showBanner && (
-                        <>
-                            <canvas
-                                id="confetti-canvas"
-                                className="absolute top-0 left-0 w-full h-full pointer-events-none"
-                            ></canvas>
-                            {/* Left Curtain */}
-                            <motion.div
-                                className="absolute top-0 left-0 w-1/2 h-full z-20 sm:w-[45%] md:w-[40%] lg:w-[35%]"
-                                variants={curtainVariants}
-                                initial="closed"
-                                animate={curtainOpen ? "open" : "closed"}
-                                style={{
-                                    background: curtainStyle.background,
-                                    backgroundImage: curtainStyle.pattern ? `url('${curtainStyle.pattern}')` : "none",
-                                    opacity: 1,
-                                    boxShadow: "10px 0 30px rgba(0,0,0,0.5)",
-                                    clipPath: "polygon(0 0, 100% 0, 95% 100%, 0 100%)",
-                                }}
-                            >
-                                <div className="absolute inset-0 bg-gradient-to-r from-transparent to-black/20 animate-sway"></div>
-                                <motion.div
-                                    className="absolute right-0 top-1/4 -translate-y-1/2 w-10 h-32 sm:w-8 sm:h-28 md:w-10 md:h-32 lg:w-12 lg:h-36 rounded-l-full shadow-2xl"
-                                    style={{ backgroundColor: curtainStyle.tieColor }}
-                                    variants={tieVariants}
-                                    initial="closed"
-                                    animate={curtainOpen ? "open" : "closed"}
-                                ></motion.div>
-                                <motion.div
-                                    className="absolute right-0 bottom-1/4 -translate-y-1/2 w-10 h-32 sm:w-8 sm:h-28 md:w-10 md:h-32 lg:w-12 lg:h-36 rounded-l-full shadow-2xl"
-                                    style={{ backgroundColor: curtainStyle.tieColor }}
-                                    variants={tieVariants}
-                                    initial="closed"
-                                    animate={curtainOpen ? "open" : "closed"}
-                                ></motion.div>
-                            </motion.div>
-                            {/* Right Curtain */}
-                            <motion.div
-                                className="absolute top-0 right-0 w-1/2 h-full z-20 sm:w-[45%] md:w-[40%] lg:w-[35%]"
-                                variants={rightCurtainVariants}
-                                initial="closed"
-                                animate={curtainOpen ? "open" : "closed"}
-                                style={{
-                                    background: curtainStyle.background,
-                                    backgroundImage: curtainStyle.pattern ? `url('${curtainStyle.pattern}')` : "none",
-                                    opacity: 1,
-                                    boxShadow: "-10px 0 30px rgba(0,0,0,0.5)",
-                                    clipPath: "polygon(5% 0, 100% 0, 100% 100%, 0 100%)",
-                                }}
-                            >
-                                <div className="absolute inset-0 bg-gradient-to-l from-transparent to-black/20 animate-sway"></div>
-                                <motion.div
-                                    className="absolute left-0 top-1/4 -translate-y-1/2 w-10 h-32 sm:w-8 sm:h-28 md:w-10 md:h-32 lg:w-12 lg:h-36 rounded-r-full shadow-2xl"
-                                    style={{ backgroundColor: curtainStyle.tieColor }}
-                                    variants={tieVariants}
-                                    initial="closed"
-                                    animate={curtainOpen ? "open" : "closed"}
-                                ></motion.div>
-                                <motion.div
-                                    className="absolute left-0 bottom-1/4 -translate-y-1/2 w-10 h-32 sm:w-8 sm:h-28 md:w-10 md:h-32 lg:w-12 lg:h-36 rounded-r-full shadow-2xl"
-                                    style={{ backgroundColor: curtainStyle.tieColor }}
-                                    variants={tieVariants}
-                                    initial="closed"
-                                    animate={curtainOpen ? "open" : "closed"}
-                                ></motion.div>
-                            </motion.div>
-                        </>
-                    )}
-                </AnimatePresence>
-
-                <div className="max-w-3xl w-full mx-auto p-8 bg-white rounded-2xl shadow-2xl relative z-10">
-                    <h1
-                        className="text-5xl md:text-6xl font-bold text-center py-4 my-4 animate-slide-in"
-                        style={{
-                            fontFamily: "'Great Vibes', cursive",
-                            color: "#0C6E6D",
-                            textShadow: "2px 2px 8px rgba(0,0,0,0.3)",
-                        }}
-                    >
-                        {language === "Hindi" ? "अपनी त्योहारी शुभकामना बनाएँ" : "Create Your Festive Wish"}
-                    </h1>
-
-                    {!showBanner && (
-                        <form onSubmit={handleSubmit} className="mb-8 space-y-6">
-                            <input
-                                type="text"
-                                placeholder={namePlaceholder}
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                className="w-full p-4 border-2 border-teal-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-teal-500 transition-all bg-gray-50"
-                            />
-                            <select
-                                value={festival}
-                                onChange={(e) => setFestival(e.target.value)}
-                                className="w-full p-4 border-2 border-teal-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-teal-500 transition-all bg-gray-50"
-                            >
-                                <option value="">{festivalPlaceholder}</option>
-                                {festivals.map((f) => (
-                                    <option key={f} value={f}>
-                                        {getFestivalLabel(f, language)}
-                                    </option>
-                                ))}
-                            </select>
-                            <select
-                                value={language}
-                                onChange={(e) => setLanguage(e.target.value)}
-                                className="w-full p-4 border-2 border-teal-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-teal-500 transition-all bg-gray-50"
-                            >
-                                <option value="">{languagePlaceholder}</option>
-                                <option value="Hindi">Hindi / हिन्दी</option>
-                                <option value="English">English</option>
-                            </select>
-                            <button
-                                type="submit"
-                                className="w-full bg-teal-600 text-white p-4 rounded-xl hover:bg-teal-700 transition-transform transform hover:scale-105"
-                            >
-                                {language === "Hindi" ? "अपनी शुभकामना बनायें" : "Generate Your Wishing Banner"}
-                            </button>
-                        </form>
-                    )}
-
-                    <AnimatePresence>
-                        {showBanner && (
-                            <motion.div
-                                className="banner p-8 rounded-2xl mt-6 text-center relative overflow-hidden"
-                                variants={bannerVariants}
-                                initial="hidden"
-                                animate="visible"
-                                exit="hidden"
-                            >
-                                <div className="absolute inset-0 bg-gradient-to-r from-pink-500 to-teal-500 opacity-90 animate-gradient"></div>
-                                <div className="relative z-10">
-                                    <h2
-                                        className="text-4xl md:text-6xl font-bold animate-pulse mb-6 hover:scale-110 transition-transform duration-300 ease-in-out drop-shadow-2xl"
-                                        style={{
-                                            fontFamily: "'Great Vibes', cursive",
-                                            background: "linear-gradient(45deg, #FFD700, #FFFFFF, #FFD700)",
-                                            WebkitBackgroundClip: "text",
-                                            WebkitTextFillColor: "transparent",
-                                            textShadow: "0 0 20px rgba(255,215,0,0.8)",
-                                        }}
-                                    >
-                                        {language === "Hindi"
-                                            ? `✨ शुभ ${getFestivalLabel(festival, "Hindi")} ✨`
-                                            : `✨ Happy ${getFestivalLabel(festival, "English")} ✨`}
-                                    </h2>
-                                    <p
-                                        className="text-white mt-4 text-lg md:text-xl mb-6 leading-relaxed drop-shadow-lg"
-                                        style={{
-                                            fontFamily: "'Poppins', sans-serif",
-                                            lineHeight: "1.6",
-                                            background: "rgba(255,255,255,0.1)",
-                                            padding: "1rem",
-                                            borderRadius: "15px",
-                                        }}
-                                    >
-                                        {language === "Hindi" ? (
-                                            <>
-                                                आप और आपके प्रियजनों को यह {getFestivalLabel(festival, "Hindi")} दिल से
-                                                मुबारक हो।
-                                                <br />
-                                                इस त्योहार पर खुशियाँ, समृद्धि और अनगिनत प्यारे पलों की कामना।
-                                                <br />
-                                                <span className="text-2xl font-semibold mt-4 block animate-bounce">
-                                                    🎉 {name} की तरफ़ से! 🎉
-                                                </span>
-                                            </>
-                                        ) : (
-                                            <>
-                                                Wishing you and your loved ones a spectacular{" "}
-                                                {getFestivalLabel(festival, "English")} filled with joy, laughter, and
-                                                cherished moments.
-                                                <br />
-                                                May this festive season bring prosperity, peace, and endless happiness to all
-                                                who celebrate!
-                                                <br />
-                                                <span className="text-2xl font-semibold mt-4 block animate-bounce">
-                                                    🎉 From {name}! 🎉
-                                                </span>
-                                            </>
-                                        )}
-                                    </p>
-                                </div>
-                                <div className="mt-6 flex flex-wrap justify-center gap-4 relative z-10">
-                                    <a
-                                        href={`https://wa.me/?text=${shareMessage()}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="flex items-center bg-green-500 text-white px-6 py-3 rounded-xl hover:bg-green-600 transition-transform transform hover:scale-105 duration-300 ease-in-out shadow-lg"
-                                    >
-                                        📱 WhatsApp
-                                    </a>
-                                    <a
-                                        href={`https://www.facebook.com/sharer/sharer.php?u=${shareUrl}&quote=${shareMessage()}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="flex items-center bg-blue-600 text-white px-6 py-3 rounded-xl hover:bg-blue-700 transition-transform transform hover:scale-105 duration-300 ease-in-out shadow-lg"
-                                    >
-                                        📘 Facebook
-                                    </a>
-                                    <a
-                                        href={`https://www.instagram.com/?url=${shareUrl}&caption=${shareMessage()}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="flex items-center bg-pink-500 text-white px-6 py-3 rounded-xl hover:bg-pink-600 transition-transform transform hover:scale-105 duration-300 ease-in-out shadow-lg"
-                                    >
-                                        📷 Instagram
-                                    </a>
-                                </div>
-                                <button
-                                    onClick={() => {
-                                        setShowBanner(false);
-                                        setCurtainOpen(false);
-                                        setName("");
-                                        setFestival("");
-                                        setLanguage("");
-                                    }}
-                                    className="mt-6 w-full bg-white text-teal-700 p-4 rounded-xl hover:bg-gray-100 transition-transform transform hover:scale-105 duration-300 ease-in-out relative z-10 shadow-lg font-semibold"
-                                >
-                                    {language === "Hindi" ? "फिर से बनाएँ" : "Create Another"}
-                                </button>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
-
-                    <style>{`
-          @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@400;600;700&display=swap');
-          .animate-slide-in { animation: slideIn 1s ease-in-out forwards; }
-          .animate-pulse { animation: pulse 2s infinite; }
-          .animate-bounce { animation: bounce 2s infinite; }
-          .animate-gradient { animation: gradientShift 8s ease-in-out infinite; }
-          .animate-sway { animation: sway 5s ease-in-out infinite; }
-          @keyframes slideIn { from { transform: translateY(-50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-          @keyframes pulse { 0%, 100% { text-shadow: 0 0 5px rgba(255,215,0,0.5),0 0 10px rgba(255,255,255,0.3); } 50% { text-shadow: 0 0 20px rgba(255,215,0,1),0 0 30px rgba(255,255,255,0.8); } }
-          @keyframes bounce { 0%, 20%, 53%, 80%, 100% { transform: translate3d(0,0,0); } 40%, 43% { transform: translate3d(0, -10px, 0); } 70% { transform: translate3d(0, -5px, 0); } 90% { transform: translate3d(0, -2px, 0); } }
-          @keyframes gradientShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
-          @keyframes sway { 0% { transform: skewX(0deg); } 50% { transform: skewX(1.5deg); } 100% { transform: skewX(0deg); } }
-          .banner { background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #96c93d); background-size: 400%; position: relative; overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.2); }
-          .banner::before { content: '✨'; position: absolute; top: 10%; left: 10%; font-size: 2rem; animation: float 3s ease-in-out infinite; opacity: 0.6; }
-          .banner::after { content: '✨'; position: absolute; bottom: 10%; right: 10%; font-size: 2rem; animation: float 3s ease-in-out infinite reverse; opacity: 0.6; }
-          @keyframes float { 0% { transform: translateY(0); } 50% { transform: translateY(-10px); } 100% { transform: translateY(0); } }
-          @media (max-width: 640px) {
-            .banner { padding: 1rem; }
-            .banner h2 { font-size: 2rem; }
-            .banner p { font-size: 1rem; }
-          }
-          @media (min-width: 641px) and (max-width: 768px) {
-            .banner { padding: 1.5rem; }
-            .banner h2 { font-size: 3rem; }
-            .banner p { font-size: 1.125rem; }
-          }
-          /* Fallback for backdrop-filter */
-          .banner p { background: rgba(255,255,255,0.1); }
-          @supports (backdrop-filter: blur(10px)) {
-            .banner p { backdrop-filter: blur(10px); }
-          }
-        `}</style>
-                </div>
-            </div>
-        </ErrorBoundary>
+  // Filter dropdown to the selected country's festivals by default.
+  // Always keep the currently selected festival (e.g., from a shared link) selectable.
+  const groupedCategories = useMemo(() => {
+    const allowedFestivals = FESTIVAL_CALENDAR.filter(
+      (f) =>
+        showAllCountries ||
+        festivalAppliesToCountry(f, country) ||
+        (festival && f.name === festival)
     );
+    return EVENT_CATEGORIES.filter((c) => c !== "All Events")
+      .map((cat) => ({
+        category: cat,
+        items: allowedFestivals.filter((f) => f.category === cat),
+      }))
+      .filter((group) => group.items.length > 0);
+  }, [country, showAllCountries, festival]);
+
+  const displayMessage = customMessage.trim() || festivalDefaultMsg;
+  const previewSignOff = useMemo(
+    () =>
+      getSenderSignOff({
+        message: displayMessage,
+        senderName,
+        isHindi,
+      }),
+    [displayMessage, isHindi, senderName]
+  );
+
+  const handleFestivalChange = (nextKey) => {
+    setFestival(nextKey);
+    setErrors((prev) => ({ ...prev, festival: "" }));
+    if (nextKey) {
+      const meta = getFestivalByKey(nextKey);
+      trackEvent("festival_selected", {
+        festival_category: meta?.category || nextKey,
+        language: isHindi ? "hi" : "en",
+      });
+    }
+    // Only auto-load default message if user has NOT customized current message
+    if (nextKey && (!hasCustomEdit || !customMessage.trim())) {
+      setCustomMessage(getDefaultFestivalMessage(nextKey, language));
+      setHasCustomEdit(false);
+    }
+  };
+
+  const handleLanguageChange = (nextLang) => {
+    setLanguage(nextLang);
+    if (!hasCustomEdit && (festival || customMessage)) {
+      setCustomMessage(
+        getDefaultFestivalMessage(festival || "Diwali", nextLang)
+      );
+    }
+  };
+
+  const handleRestoreDefault = () => {
+    setCustomMessage(getDefaultFestivalMessage(activeFestivalKey, language));
+    setHasCustomEdit(false);
+  };
+
+  const validate = () => {
+    const next = {};
+    const trimmedSender = senderName.trim();
+    if (!trimmedSender) {
+      next.senderName = t("senderNameError");
+    }
+    if (!festival.trim()) {
+      next.festival = t("selectFestivalError");
+    }
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    if (!validate()) return;
+
+    // Stop any previous playback before presenting the closed-curtain surprise screen.
+    // Audio playback starts strictly when the user clicks the curtain-opening CTA.
+    festivalAudio.stop();
+
+    const cleanSender = sanitizeWishText(senderName, 60);
+    const cleanFestival = normalizeFestivalKey(festival.trim());
+    const cleanMessage = sanitizeWishText(customMessage, 420, true);
+    const wishInput = {
+      festivalKey: cleanFestival,
+      language,
+      senderName: cleanSender,
+      customMessage: hasCustomEdit ? cleanMessage : "",
+    };
+
+    setSenderName(cleanSender);
+    if (cleanMessage && hasCustomEdit) {
+      setCustomMessage(cleanMessage);
+    }
+    setInvalidLinkNotice(false);
+
+    // Push a single history entry with a compact ?g=... URL so browser/mobile Back
+    // returns to the Wishing form with all entered data intact.
+    const compactCode = encodeWishCode(wishInput);
+    setSearchParams(
+      compactCode ? { g: compactCode } : { festival: cleanFestival, view: "full" },
+      { replace: fullScreenOpen }
+    );
+
+    // Upgrade to native deflate-raw compressed code when strictly shorter (async, seamless)
+    if (hasCustomEdit && cleanMessage) {
+      encodeWishCodeAsync(wishInput).then((betterCode) => {
+        if (betterCode && compactCode && betterCode.length < compactCode.length) {
+          setSearchParams({ g: betterCode }, { replace: true });
+        }
+      });
+    }
+
+    const createdMeta = getFestivalByKey(cleanFestival);
+    trackGreetingCreated({
+      occasion: "festival",
+      festivalCategory: createdMeta?.category || cleanFestival,
+      language: isHindi ? "hi" : "en",
+    });
+
+    setFullScreenOpen(true);
+  };
+
+  const handleCreateAnother = () => {
+    festivalAudio.stop();
+    setFullScreenOpen(false);
+    setSenderName("");
+    setFestival("");
+    setCustomMessage("");
+    setHasCustomEdit(false);
+    setErrors({});
+    setSearchParams({}, { replace: true });
+  };
+
+  if (fullScreenOpen) {
+    return (
+      <FullScreenGreeting
+        isOpen
+        showCloseButton={false}
+        onCreateAnother={handleCreateAnother}
+        festivalKey={activeFestivalKey}
+        senderName={senderName.trim()}
+        customMessage={hasCustomEdit ? customMessage : ""}
+        language={language}
+      />
+    );
+  }
+
+  const isModifiedFromDefault =
+    festival && customMessage.trim() !== festivalDefaultMsg.trim();
+
+  return (
+    <div>
+      <section className="page-hero">
+        <span className="hero-deco-dot hero-deco-1" aria-hidden="true" />
+        <span className="hero-deco-dot hero-deco-2" aria-hidden="true" />
+        <span className="hero-deco-dot hero-deco-3" aria-hidden="true" />
+        <div className="container page-hero-inner">
+          <span className="hero-pill-tag">
+            <FaStar aria-hidden="true" />
+            <span>{t("wishingTag")}</span>
+          </span>
+          <h1>{t("wishingTitle")}</h1>
+          <p>{t("wishingSubtitle")}</p>
+        </div>
+      </section>
+
+      <section className="section">
+        {invalidLinkNotice && (
+          <div className="container" style={{ marginBottom: "1rem" }}>
+            <div className="alert-inline alert-error" role="alert">
+              <span>
+                {isHindi
+                  ? "यह शुभकामना लिंक अधूरा या अमान्य है। आप नीचे से एक नई शुभकामना बना सकते हैं।"
+                  : "This greeting link looks incomplete or invalid. You can create a fresh greeting below."}
+              </span>
+            </div>
+          </div>
+        )}
+        <div className="container wishing-layout">
+          {/* Exact required order: 1. Sender Name -> 2. Festival Name -> 3. Greeting Message -> 4. Update */}
+          <ScrollReveal>
+            <div className="surface-card">
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "0.75rem",
+                  marginBottom: "1.25rem",
+                }}
+              >
+                <div>
+                  <h2 style={{ margin: 0, fontSize: "1.3rem" }}>
+                    {t("customizeGreeting")}
+                  </h2>
+                  <p
+                    style={{
+                      margin: "0.2rem 0 0",
+                      fontSize: "0.84rem",
+                      color: "var(--text-muted)",
+                    }}
+                  >
+                    {t("wishingAutoLoadHint")}
+                  </p>
+                </div>
+
+                <div
+                  className="lang-toggle"
+                  role="group"
+                  aria-label={t("greetingLangLabel")}
+                >
+                  <button
+                    type="button"
+                    className={!isHindi ? "active" : ""}
+                    onClick={() => handleLanguageChange("English")}
+                    aria-pressed={!isHindi}
+                  >
+                    English
+                  </button>
+                  <button
+                    type="button"
+                    className={isHindi ? "active" : ""}
+                    onClick={() => handleLanguageChange("Hindi")}
+                    aria-pressed={isHindi}
+                  >
+                    हिन्दी
+                  </button>
+                </div>
+              </div>
+
+              <form className="form-grid" onSubmit={handleSubmit} noValidate>
+                {/* 1. Sender Name (Mandatory) */}
+                <div className="form-group">
+                  <label htmlFor="wish-sender-name" className="form-label">
+                    <span>{t("senderNameLabel")}</span>
+                  </label>
+                  <input
+                    id="wish-sender-name"
+                    type="text"
+                    required
+                    maxLength={60}
+                    className={`form-control ${
+                      errors.senderName ? "has-error" : ""
+                    }`}
+                    placeholder={t("senderNamePlaceholder")}
+                    value={senderName}
+                    onChange={(e) => {
+                      setSenderName(e.target.value);
+                      if (errors.senderName) {
+                        setErrors((prev) => ({ ...prev, senderName: "" }));
+                      }
+                    }}
+                  />
+                  {errors.senderName && (
+                    <p className="form-error" role="alert">
+                      {errors.senderName}
+                    </p>
+                  )}
+                </div>
+
+                {/* 2. Festival Name (country-scoped by default, toggleable to All Countries) */}
+                <div className="form-group">
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "0.45rem",
+                    }}
+                  >
+                    <label htmlFor="wish-festival" className="form-label" style={{ margin: 0 }}>
+                      <span>{t("selectFestivalLabel")}</span>
+                    </label>
+                    <div
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "0.35rem",
+                      }}
+                    >
+                      <button
+                        type="button"
+                        className={`preset-chip ${!showAllCountries ? "active" : ""}`}
+                        onClick={() => setShowAllCountries(false)}
+                        aria-pressed={!showAllCountries}
+                        style={
+                          !showAllCountries
+                            ? {
+                                background: "var(--primary-soft)",
+                                borderColor: "var(--primary)",
+                                color: "var(--heading-accent)",
+                                fontWeight: 600,
+                              }
+                            : undefined
+                        }
+                      >
+                        <span aria-hidden="true">{countryMeta.flag}</span>{" "}
+                        {localizedCountry}
+                      </button>
+                      <button
+                        type="button"
+                        className={`preset-chip ${showAllCountries ? "active" : ""}`}
+                        onClick={() => setShowAllCountries(true)}
+                        aria-pressed={showAllCountries}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "0.3rem",
+                          ...(showAllCountries
+                            ? {
+                                background: "var(--primary-soft)",
+                                borderColor: "var(--primary)",
+                                color: "var(--heading-accent)",
+                                fontWeight: 600,
+                              }
+                            : {}),
+                        }}
+                      >
+                        <FaGlobe aria-hidden="true" size={10} />
+                        <span>{t("showingAllCountries")}</span>
+                      </button>
+                    </div>
+                  </div>
+                  <select
+                    id="wish-festival"
+                    required
+                    className={`form-control ${
+                      errors.festival ? "has-error" : ""
+                    }`}
+                    value={festival}
+                    onChange={(e) => handleFestivalChange(e.target.value)}
+                  >
+                    <option value="">{t("selectFestivalPlaceholder")}</option>
+                    {groupedCategories.map(({ category, items }) =>
+                      items.length ? (
+                        <optgroup
+                          key={category}
+                          label={translateCategory(appLanguage, category)}
+                        >
+                          {items.map((item) => (
+                            <option key={item.id} value={item.name}>
+                              {isHindi ? item.nameHi : item.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ) : null
+                    )}
+                  </select>
+                  {errors.festival && (
+                    <p className="form-error" role="alert">
+                      {errors.festival}
+                    </p>
+                  )}
+                </div>
+
+                {/* 3. Greeting Message */}
+                <div className="form-group">
+                  <label htmlFor="wish-message" className="form-label">
+                    <span>{t("yourMessageLabel")}</span>
+                    <span className="form-label-opt">
+                      {Array.from(customMessage).length}/420
+                    </span>
+                  </label>
+                  <textarea
+                    id="wish-message"
+                    rows={5}
+                    maxLength={420}
+                    className="form-control"
+                    placeholder={festivalDefaultMsg}
+                    value={customMessage}
+                    onChange={(e) => {
+                      const nextVal = e.target.value;
+                      setCustomMessage(nextVal);
+                      setHasCustomEdit(Boolean(nextVal.trim()));
+                    }}
+                  />
+                  {isModifiedFromDefault && (
+                    <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                      <button
+                        type="button"
+                        className="preset-chip"
+                        onClick={handleRestoreDefault}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "0.35rem",
+                        }}
+                      >
+                        <FaRedo aria-hidden="true" size={10} />
+                        <span>{t("restoreDefault")}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* 4. Update Button */}
+                <button type="submit" className="btn btn-primary btn-block">
+                  <FaGift aria-hidden="true" />
+                  <span>{t("updateBtn")}</span>
+                </button>
+              </form>
+            </div>
+          </ScrollReveal>
+
+          {/* Live Greeting Preview */}
+          <ScrollReveal delay={80}>
+            <div
+              className="wish-stage"
+              style={{ background: festivalObj.banner }}
+              aria-live="polite"
+            >
+              <FestivalParticles
+                key={`preview-particles-${festivalObj.slug}`}
+                effect={festivalObj.effect}
+                active
+              />
+              <div className="wish-banner-content">
+                <div
+                  style={{
+                    width: "min(270px, 84%)",
+                    aspectRatio: "16 / 10",
+                    margin: "0 auto 0.9rem",
+                    borderRadius: "0.75rem",
+                    overflow: "hidden",
+                    border: "2px solid rgba(255,255,255,0.34)",
+                    boxShadow: "0 12px 30px rgba(0,0,0,0.3)",
+                  }}
+                >
+                  <img
+                    src={festivalObj.image}
+                    alt={festivalObj.title}
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                    }}
+                    width="800"
+                    height="500"
+                  />
+                </div>
+
+                <span className="preview-badge">
+                  <FaStar aria-hidden="true" size={10} />
+                  <span>{t("livePreview")}</span>
+                </span>
+
+                <h2
+                  className="wish-greeting-title"
+                  style={{ color: festivalObj.accent }}
+                >
+                  {isHindi
+                    ? `शुभ ${festivalLabel}`
+                    : `Happy ${festivalLabel}`}
+                </h2>
+
+                <div className="wish-message-box">
+                  <p style={{ margin: 0 }}>{displayMessage}</p>
+                </div>
+
+                {previewSignOff && (
+                  <p className="wish-sender">
+                    <span>
+                      {isHindi
+                        ? "सप्रेम शुभकामनाओं सहित, "
+                        : "With love and best wishes, "}
+                    </span>
+                    <span className="wish-sender-name">
+                      {senderName.trim()}
+                    </span>
+                  </p>
+                )}
+              </div>
+            </div>
+          </ScrollReveal>
+        </div>
+      </section>
+    </div>
+  );
 }
 
 export default Wishing;

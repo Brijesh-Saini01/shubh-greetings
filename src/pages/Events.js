@@ -1,13 +1,24 @@
-import React, {useState, UseEffect, useRef} from "react";
-
+import React from "react";
+import EventsSection from "../components/sections/EventsSection";
+import { usePreferences } from "../context/PreferencesContext";
 
 function Events() {
-    return (
-        <div className="max-w-3xl mx-auto p-6 bg-white rounded-lg shadow-md">
-            <h2 className="text-2xl font-bold mb-6 text-center">Upcoming Events</h2>
-        </div>
+  const { t } = usePreferences();
 
-    );
+  return (
+    <div>
+      <section className="page-hero">
+        <span className="hero-deco-dot hero-deco-1" aria-hidden="true" />
+        <span className="hero-deco-dot hero-deco-2" aria-hidden="true" />
+        <div className="container page-hero-inner">
+          <h1>{t("eventsHeading")}</h1>
+          <p>{t("eventsHeroSubtitle")}</p>
+        </div>
+      </section>
+
+      <EventsSection id="events-page" />
+    </div>
+  );
 }
 
 export default Events;

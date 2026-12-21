@@ -1,37 +1,9 @@
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
-}
-
-/* Hide scrollbar but keep scrolling behavior */
-.no-scrollbar {
-  -ms-overflow-style: none;
-  /* IE and Edge */
-  scrollbar-width: none;
-  /* Firefox */
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-  /* Chrome, Safari, Opera */
-}
-.carousel-img {
-  height: 1000px;
-  /* Increase height here */
-  object-fit: cover;
-  /* Makes the image fit nicely */
-}
-
-
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "./styles/theme.css";
+@import "./styles/animations.css";
+@import "./styles/layout.css";
+@import "./styles/dashboard.css";
+@import "./styles/pages.css";
+@import "./styles/fullscreen.css";
+@import "./styles/preferences.css";
+@import "./styles/countdown.css";
+@import "./styles/celebrations.css";

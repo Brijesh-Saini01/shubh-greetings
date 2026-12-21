@@ -1,40 +1,84 @@
 import React from "react";
+import { Link } from "react-router-dom";
+import { FaEnvelope } from "react-icons/fa";
+import { usePreferences } from "../context/PreferencesContext";
 
 function Footer() {
-    return (
-        <footer
-            className="bg-gradient-to-r from-[#06403B] via-[#3F6668] to-[#2E4D4F] text-white py-6 px-4 m-0"
-            style={{ minHeight: "auto" }}
-        >
-            {/* Full-width columns without max container to avoid side gutters */}
-            <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-6 text-center md:text-left">
-                <div>
-                    <h3 className="text-xl font-semibold mb-2 text-yellow-400">About Us</h3>
-                    <p className="text-sm text-gray-200 leading-tight m-0">
-                        We create customized Diwali greeting cards to make your celebrations shine brighter.
-                    </p>
-                </div>
-                <div>
-                    <h3 className="text-xl font-semibold mb-2 text-yellow-400">Quick Links</h3>
-                    <ul className="space-y-1 text-sm text-gray-200 m-0 p-0">
-                        <li><a href="/" className="hover:text-yellow-400 transition-colors">Home</a></li>
-                        <li><a href="/events" className="hover:text-yellow-400 transition-colors">Events</a></li>
-                        <li><a href="/contact" className="hover:text-yellow-400 transition-colors">Help</a></li>
-                        <li><a href="/privacy" className="hover:text-yellow-400 transition-colors">Privacy & Security</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h3 className="text-xl font-semibold mb-2 text-yellow-400">Contact</h3>
-                    <p className="text-sm text-gray-300">📧 greetingsshubh@gmail.com</p>
-                    <p className="text-sm text-gray-300">📞 +91 9782478189</p>
-                </div>
-            </div>
+  const { t } = usePreferences();
 
-            <div className="text-center text-xs text-gray-300 border-t border-gray-600 pt-3 m-0">
-                © {new Date().getFullYear()} <span className="text-yellow-400">Shubh Greetings</span>. All rights reserved.
+  return (
+    <footer className="site-footer">
+      <div className="container">
+        <div className="footer-grid">
+          <div>
+            <div className="footer-brand">
+              <img
+                src="/logo.png"
+                alt="Shubh Greetings logo"
+                width="44"
+                height="44"
+                loading="lazy"
+                decoding="async"
+              />
+              <span className="footer-brand-name">Shubh Greetings</span>
             </div>
-        </footer>
-    );
+            <p className="footer-text">{t("footerTagline")}</p>
+          </div>
+
+          <div>
+            <h3 className="footer-heading">{t("quickLinks")}</h3>
+            <ul className="footer-links">
+              <li>
+                <Link to="/">{t("home")}</Link>
+              </li>
+              <li>
+                <Link to="/wishing">{t("createAWish")}</Link>
+              </li>
+              <li>
+                <Link to="/celebrations">{t("celebrations")}</Link>
+              </li>
+              <li>
+                <Link to="/events">{t("events")}</Link>
+              </li>
+              <li>
+                <Link to="/about">{t("aboutUs")}</Link>
+              </li>
+              <li>
+                <Link to="/contact">{t("contactUs")}</Link>
+              </li>
+              <li>
+                <Link to="/settings">{t("settingsTitle")}</Link>
+              </li>
+              <li>
+                <Link to="/privacy">{t("privacySecurity")}</Link>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="footer-heading">{t("footerContactHeading")}</h3>
+            <div className="footer-contact-list">
+              <a
+                href="mailto:greetingshubh@gmail.com"
+                className="footer-contact-item"
+              >
+                <FaEnvelope aria-hidden="true" />
+                <span>greetingshubh@gmail.com</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div className="footer-bottom">
+          <p style={{ margin: 0 }}>
+            &copy; {new Date().getFullYear()} <strong>Shubh Greetings</strong>.{" "}
+            {t("allRightsReserved")}
+          </p>
+          <p style={{ margin: 0 }}>{t("celebratingWarmth")}</p>
+        </div>
+      </div>
+    </footer>
+  );
 }
 
 export default Footer;

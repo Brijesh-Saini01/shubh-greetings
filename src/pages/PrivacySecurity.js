@@ -1,128 +1,105 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { usePreferences } from "../context/PreferencesContext";
 
-// Security & Privacy page component for ShubhGreetings
-// Tailwind classes used for styling. No site header included (per request).
+function SecurityPrivacy() {
+  const { t } = usePreferences();
 
-const SecurityPrivacy = () => {
   return (
-      <main className="max-w-4xl mb-5 mx-auto bg-white">
-        {/* Top section with site name and title */}
-        <div className="mb-8">
-          <div className="w-full flex justify-center mt-0">
-            <h1
-              className="text-5xl font-bold text-center py-4 my-4  decoration-[#0A524C] underline-offset-4"
-              style={{
-                fontFamily: "'Great Vibes', cursive",
-                color: "#0A524C",
-                textShadow: "2px 2px 4px rgba(0,0,0,0.2)",
-              }}
-            >
-              <Link to="/" style={{ color: "#0A524C", textDecoration: "none" }}>
-                ShubhGreetings
-              </Link>
-            </h1>
+    <div>
+      <section className="page-hero">
+        <div className="container page-hero-inner">
+          <h1>{t("privacyTitle")}</h1>
+          <p>{t("privacySubtitle")}</p>
+        </div>
+      </section>
 
+      <section className="section">
+        <div className="container policy-wrap">
+          <div className="surface-card policy-card">
+            <h2>1. How Shubh Greetings Works</h2>
+            <ul>
+              <li>
+                <strong>No account required:</strong> You can browse festivals
+                and create personalized greeting banners without signing up.
+              </li>
+              <li>
+                <strong>Theme, language &amp; country preferences:</strong> Your
+                selected theme, preferred language, and country are saved
+                strictly in your browser&apos;s local storage and never leave
+                your device. We never request GPS permission or access precise
+                location.
+              </li>
+              <li>
+                <strong>Locally saved custom wishes &amp; photos:</strong>{" "}
+                Designs created in Custom Wishes Creator are saved locally in
+                your browser (<code>localStorage</code> for text/settings and{" "}
+                <code>IndexedDB</code> for uploaded photos). Uploaded photos
+                never leave your device unless you download the card, and you
+                can delete saved designs anytime from <em>My Saved Wishes</em>.
+              </li>
+              <li>
+                <strong>Shareable wish links:</strong> Personalized greeting
+                details (name, festival, language, optional message) are encoded
+                in the link you choose to share — we do not store them in a
+                database.
+              </li>
+            </ul>
           </div>
 
-          <hr className="border-2 border-white/30 my-2" />
+          <div className="surface-card policy-card">
+            <h2>2. Contact Form &amp; Third-Party Services</h2>
+            <ul>
+              <li>
+                <strong>Email delivery:</strong> Messages submitted via the{" "}
+                <Link to="/contact">Contact Us</Link>{" "}
+                page are delivered to us using EmailJS so we can respond to your
+                inquiry.
+              </li>
+              <li>
+                <strong>Optional analytics (consent-based):</strong> When
+                configured in production, optional Google Analytics 4 (GA4) runs
+                only after you click <em>Accept</em> on the consent banner. We
+                never send sender/recipient names, email addresses, personal
+                messages, URL query strings, or uploaded photos to analytics.
+              </li>
+              <li>
+                <strong>External media &amp; fonts:</strong> Web fonts are loaded
+                over HTTPS from Google Fonts. Festival imagery and greeting
+                audio are served locally with the app.
+              </li>
+              <li>
+                <strong>Social sharing:</strong> Clicking WhatsApp, Facebook,
+                Telegram, or Instagram opens their respective platforms under
+                their own privacy policies.
+              </li>
+            </ul>
+          </div>
 
-          <h2 className="mt-2 text-3xl font-extrabold leading-tight">Security & Privacy</h2>
-          <p className="mt-3 text-gray-600">Our commitment to protecting your data and privacy.</p>
+          <div className="surface-card policy-card">
+            <h2>3. Security Practices &amp; Your Choices</h2>
+            <ul>
+              <li>
+                <strong>Minimal data handling:</strong> We only process the
+                information you voluntarily submit through our contact form.
+              </li>
+              <li>
+                <strong>Safe transport:</strong> When hosted over HTTPS, traffic
+                between your browser and the site is encrypted in transit using
+                modern TLS.
+              </li>
+              <li>
+                <strong>Questions or requests:</strong> Have questions about
+                privacy or want us to remove an email inquiry you sent? Please{" "}
+                <Link to="/contact">contact us</Link>{" "}
+                anytime.
+              </li>
+            </ul>
+          </div>
         </div>
-
-        {/* Data security section */}
-        <section className="mb-8">
-          <h3 className="text-xl font-semibold mb-3">Data security</h3>
-          <ul className="list-disc list-inside space-y-2 text-gray-700">
-            <li>
-              <strong>Data center:</strong> ShubhGreetings' applications and databases are hosted on a
-              trusted cloud provider in regional data centers.
-            </li>
-            <li>
-              <strong>Backups enabled:</strong> Automated backups are taken regularly and encrypted at
-              rest to protect against accidental loss.
-            </li>
-            <li>
-              <strong>Data erasure:</strong> Customers are controllers of their data and can request
-              deletion or export in accordance with our retention policies.
-            </li>
-            <li>
-              <strong>Encryption at rest:</strong> Customer data is encrypted at rest using industry
-              standard algorithms (for example, AES-256) where supported by the hosting provider.
-            </li>
-            <li>
-              <strong>Encryption in transit:</strong> All data transmitted between users and our
-              services is encrypted using TLS 1.2 or greater.
-            </li>
-            <li>
-              <strong>Minimal connected data:</strong> We apply principles of minimal processing and
-              extract only aggregated results needed to deliver our services.
-            </li>
-            <li>
-              <strong>Physical security:</strong> We rely on cloud provider physical security controls
-              for data center protection.
-            </li>
-          </ul>
-        </section>
-
-        {/* Application security */}
-        <section className="mb-8">
-          <h3 className="text-xl font-semibold mb-3">Application security</h3>
-          <ul className="list-disc list-inside space-y-2 text-gray-700">
-            <li>
-              <strong>Secure development lifecycle:</strong> Security is integrated into development
-              with code reviews, dependency scanning, and automated tests.
-            </li>
-            <li>
-              <strong>Authentication & authorization:</strong> We support strong password policies and
-              multi-factor authentication where applicable. Role-based access controls limit data
-              access.
-            </li>
-            <li>
-              <strong>Vulnerability management:</strong> Regular vulnerability scans and timely patching
-              reduce exposure to known risks.
-            </li>
-            <li>
-              <strong>Logging & monitoring:</strong> Systems emit security and audit logs to detect and
-              investigate incidents.
-            </li>
-          </ul>
-        </section>
-
-        {/* Privacy & compliance */}
-        <section className="mb-8">
-          <h3 className="text-xl font-semibold mb-3">Privacy & compliance</h3>
-          <ul className="list-disc list-inside space-y-2 text-gray-700">
-            <li>
-              <strong>Privacy by design:</strong> We design features to minimize data collection and
-              preserve user privacy.
-            </li>
-            <li>
-              <strong>Data subject rights:</strong> Users may request access, correction, export, or
-              deletion of their personal data according to our Privacy Policy.
-            </li>
-            <li>
-              <strong>Third-party processors:</strong> We only work with processors that meet our
-              security and privacy requirements and sign appropriate data processing agreements.
-            </li>
-            <li>
-              <strong>Legal compliance:</strong> We comply with applicable laws and regulations
-              governing data protection and privacy.
-            </li>
-          </ul>
-        </section>
-
-        {/* Contact / Policies */}
-              <section className="pt-6 border-t mt-6">
-                  <p className="text-gray-600">Questions about security or privacy?{" "}
-                    <Link to="/contact" className="text-indigo-600 underline">
-                        Contact us
-                    </Link> at
-                  </p>
-        </section>
-      </main>
+      </section>
+    </div>
   );
-};
+}
 
 export default SecurityPrivacy;
